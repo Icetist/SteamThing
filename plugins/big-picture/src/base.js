@@ -48,6 +48,8 @@ const setSetting = (name, value) => {
 };
 
 // --- the stage
+/// Set while a game has the screen or nobody can see this window: no animation, no video, no timer that draws.
+let resting = false;
 const host = h('div', { id: 'steamthing-big-picture' });
 const root = host.attachShadow({ mode: 'open' });
 const stage = h('.stage');
@@ -91,8 +93,12 @@ const queue = (most) => {
   const next = () => { if (busy < most && waiting.length) { busy++; waiting.shift()(); } };
   return (job) => new Promise((ok, no) => { waiting.push(() => job().then(ok, no).finally(() => { busy--; next(); })); next(); });
 };
-const online = queue(6);
-const request = (...a) => online(() => steamthing.fetch(...a));
+const online = queue(6), isRefused = (e) => /too many requests/.test(e?.message ?? e);
+const REFUSED_MS = 500, REFUSED_TIMES = 20;
+/// Asks the web. All plugins share a limit; a question over it is asked again a moment later, and keeps its place meanwhile.
+const request = (...a) => online(async () => {
+  for (let i = 1; ; i++) try { return await steamthing.fetch(...a); } catch (e) { if (!isRefused(e) || i > REFUSED_TIMES || life.signal.aborted) throw e; await wait(REFUSED_MS); }
+});
 
 // --- motion: only transforms and opacity, so the graphics card does the work
 const OUT = 'cubic-bezier(.215,.61,.355,1)', GLIDE = 'cubic-bezier(.16,1,.3,1)', IN_OUT = 'cubic-bezier(.645,.045,.355,1)';

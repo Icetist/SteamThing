@@ -20,9 +20,9 @@ const idle = (() => {
     stage.append(layer);
     fadeIn(layer, 1600);
     slide();
-    next = setInterval(slide, SLIDE_MS);
+    next = setInterval(() => { if (!resting) slide(); }, SLIDE_MS);
   };
-  const stop = () => { if (!layer) return; clearInterval(next); fadeOut(layer, 400); layer = null; lastTouch = Date.now(); top()?.wake?.(); };
+  const stop = () => { if (!layer) return; clearInterval(next); fadeOut(layer, 400); layer = null; lastTouch = Date.now(); if (!resting) top()?.wake?.(); };
   timer = setInterval(() => {
     const minutes = setting('idleMinutes');
     if (minutes && !layer && ours() && !running() && !launching && document.hasFocus() && Date.now() - lastTouch > minutes * 60000) show();

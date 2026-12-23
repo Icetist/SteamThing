@@ -52,7 +52,7 @@ const logos = (o) => unique([...(appDetailsStore.GetLogoImages(o)?.rgLogoImages 
 const wides = (o) => unique([...appStore.GetCustomLandcapeImageURLs(o), ...appDetailsStore.GetHeaderImages(o), storeFile(o, 'header.jpg')]);
 
 // Steam has no square art. SteamGridDB does, with the key of the Artwork plugin; without one the cover is cropped.
-const SQUARE_TTL = 30 * DAY * 1000, squareAsked = new Map();
+const SQUARE_TTL = 30 * DAY * 1000, SQUARE_RETRY_MS = 60000, squareAsked = new Map();
 const knownSquare = (o) => { const s = db().squares[o.appid]; return s?.pick ?? (s && Date.now() - s.at < SQUARE_TTL ? s.urls[0] : undefined); };
 const squares = (o) => unique([knownSquare(o), ...covers(o)]);
 const gridUrl = (o) => `https://www.steamgriddb.com/api/v2/${isSteamGame(o) ? `grids/steam/${o.appid}` : ''}?dimensions=512x512,1024x1024&types=static&nsfw=false&humor=false`;
@@ -65,10 +65,33 @@ async function loadSquares(o) {
   save();
   return urls;
 }
+const hasSquares = (o) => !!steamthing.settings.key && isSteamGame(o);
+/// What there is for a game. An answer is kept; a question that failed may be asked again after a while.
 const askSquares = (o) => {
-  if (!steamthing.settings.key || !isSteamGame(o)) return Promise.resolve([]);
-  if (!squareAsked.has(o.appid)) squareAsked.set(o.appid, loadSquares(o).catch((e) => { quietly('square art')(e); return []; }));
-  return squareAsked.get(o.appid);
+  const id = o.appid;
+  if (!hasSquares(o)) return Promise.resolve([]);
+  if (!squareAsked.has(id)) squareAsked.set(id, loadSquares(o).catch((e) => { quietly('square art')(e); setTimeout(() => squareAsked.delete(id), SQUARE_RETRY_MS); return []; }));
+  return squareAsked.get(id);
+};
+// Tiles without square art wait here. A few are asked for at a time, the one nearest to the highlight first, and none for
+// a tile that has left the page meanwhile.
+const SQUARES_AT_ONCE = 3, squareQueue = new Map();
+let squaresBusy = 0;
+const askNearest = () => {
+  const chosen = new Map(), place = (row) => { if (!chosen.has(row)) chosen.set(row, row?.querySelector(':scope > .on')?.index ?? 0); return chosen.get(row); };
+  const far = (box) => { const tile = box.closest('.f'); return Math.abs((tile?.index ?? 0) - place(tile?.parentElement)); };
+  for (const box of squareQueue.keys()) if (!box.isConnected) squareQueue.delete(box);
+  while (squaresBusy < SQUARES_AT_ONCE && squareQueue.size) {
+    const box = [...squareQueue.keys()].map((b) => [far(b), b]).reduce((a, b) => (b[0] < a[0] ? b : a))[1], [o, done] = squareQueue.get(box);
+    squareQueue.delete(box); squaresBusy++;
+    askSquares(o).then(done).catch(quietly('square art')).finally(() => { squaresBusy--; askNearest(); });
+  }
+};
+/// Calls `done` with the square pictures of a game once they are known, if there may be some.
+const wantSquare = (o, box, done) => {
+  if (!hasSquares(o) || Date.now() - (db().squares[o.appid]?.at ?? 0) < SQUARE_TTL) return;
+  if (!squareQueue.size) setTimeout(askNearest); // the tile is on the page by then
+  squareQueue.set(box, [o, done]);
 };
 
 // --- store facts: description, pictures, scores, prices and trailers, for many games in one question

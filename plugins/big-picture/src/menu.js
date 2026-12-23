@@ -1,6 +1,7 @@
 // The menu along the bottom, and the small panels that open above it.
 const systemIcon = (act) => () => { closeAll(); act(); };
 const leaveTo = (path) => systemIcon(() => steamPage(path));
+const toDesktop = systemIcon(() => SteamClient.UI.ExitBigPictureMode?.() ?? SteamClient.UI.SetUIMode(7));
 const POWER = [
   [0xef44, 'Sleep', 'The PC goes to sleep.', () => SteamClient.System.SuspendPC()],
   [0xf053, 'Restart', 'The PC restarts. Anything unsaved is lost.', () => SteamClient.System.RestartPC()],
@@ -25,7 +26,7 @@ const menuPage = () => {
     { icon: 0xe2c4, name: 'Downloads', sub: 'Updates and installs', act: leaveTo('/downloads') },
     { icon: 0xe8b8, name: 'System settings', sub: "Steam's own settings", act: leaveTo('/settings') },
     { icon: 0xe627, name: 'Update library', act: () => { close(page); refresh(); answers.clear(); changed.dispatchEvent(new Event('library')); notice('Your library is up to date.'); } },
-    { icon: 0xe30c, name: 'Desktop mode', act: systemIcon(() => SteamClient.UI.ExitBigPictureMode?.() ?? SteamClient.UI.SetUIMode(7)) },
+    { icon: 0xe30c, name: 'Desktop mode', act: toDesktop },
   ].filter(Boolean);
   const cells = items.map((x) => h('.cell.f', { press: () => { sound('Confirm'); x.act(cells[items.indexOf(x)]); } }, h('.cellwords', null, h('b', { textContent: x.name }), x.sub && h('small', { textContent: x.sub })), h('.dot', null, h('.dotring'), x.picture ? art([x.picture], '.round') : mat(x.icon))));
   const walk = walker(), bar = h('.menubar', null, cells);

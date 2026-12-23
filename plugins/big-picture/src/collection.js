@@ -2,12 +2,13 @@
 const COVER = 201.8, PER_VIEW = () => Math.max(4, Math.floor((view.w - 2 * 66 + 15) / COVER)), COVER_REST = 120;
 const collectionPage = (tab) => {
   const { time, who, power, tick } = topParts(), page = { wheel: 'x', tick }, hero = backdrop('.homehero'), film = h('.collectionfilm'), info = h(`.info${setting('logoPlace') === 'left' ? '.leftlogo' : ''}`), cups = h('.cups');
-  let first = 0, turn = 0, rest = [], playing = null;
+  let first = 0, turn = 0, rest = [], playing = null, seen = '';
+  const facts = (o) => JSON.stringify(o ? [o.appid, isRunning(o), played(o), lastPlayed(o)] : []);
   const strip = h('.coverstrip'), empty = h('.collectionempty');
   const row = reel(strip, {
     before: 12, after: 14,
     make: (o) => {
-      const t = h('.cover.f', { press: () => play(o) }, h('.ring'), h('.pic', null, art(covers(o), '', (img) => img.replaceWith(text('noart', nameOf(o))))));
+      const t = h('.cover.f', { press: () => play(row.item) }, h('.ring'), h('.pic', null, art(covers(o), '', (img) => img.replaceWith(text('noart', nameOf(o))))));
       t.dataset.strip = '1';
       return t;
     },
@@ -20,7 +21,7 @@ const collectionPage = (tab) => {
     rest.forEach(clearTimeout); rest = [];
     playing?.stop(); playing = null; film.classList.remove('in');
     info.classList.add('leaving'); cups.classList.add('leaving');
-    empty.hidden = !!o;
+    empty.hidden = !!o; seen = facts(o);
     playHint.say(o ? playLabel(o) : 'Play');
     if (!o) { hero.show([]); return; }
     const after = (ms, fn) => rest.push(setTimeout(() => { if (mine === turn && page.awake) fn(); }, ms));
@@ -54,6 +55,7 @@ const collectionPage = (tab) => {
     if (d) move(strip.parentElement, [{ opacity: 0, transform: `translateX(${d * 60}px)` }, { opacity: 1, transform: 'none' }], 220);
     show();
   };
+  const renew = () => { tabs.renew(); const all = list(); if (!sameItems(row.items, all)) { fill(0, row.item); return false; } row.renew(all); return true; };
   const tabs = tabBar((_, d) => fill(d));
   tabs.set(tab);
   const pick = (i) => { i = clamp(i, 0, row.items.length - 1); if (i === row.sel) return; row.pick(i); sound('navigation'); show(); };
@@ -86,12 +88,18 @@ const collectionPage = (tab) => {
   };
   page.click = (el) => { if (el.dataset.click) el.press(); else if (el.index === row.sel) el.press(); else pick(el.index); };
   // The first time it opens on the game played last, so its picture and Play are there at once.
-  page.wake = () => { page.awake = true; tick(); if (row.items.length) { if (page.stale) fill(0, row.item); else show(); } else fill(0, [...list()].sort(byLast)[0]); page.stale = false; };
+  page.wake = () => { page.awake = true; tick(); const { stale, news } = page; page.stale = page.news = false; if (!row.items.length) fill(0, [...list()].sort(byLast)[0]); else if (stale) fill(0, row.item); else if (!news || renew()) show(); };
   page.sleep = () => { page.awake = false; turn++; rest.forEach(clearTimeout); playing?.stop(); playing = null; film.classList.remove('in'); };
   /// Shows a game here, in the tab that is open or else in All games.
   page.find = (o) => { if (!list().some((x) => x.appid === o.appid)) tabs.set('all'); fill(0, o); return row.item?.appid === o.appid; };
   page.closed = () => { page.sleep(); if (row.item && setting('rememberGame')) home.find(row.item); };
   page.refill = () => { tabs.renew(); if (page.awake) fill(0, row.item); else page.stale = true; };
+  /// Something in the library changed, while a game downloads mostly its progress.
+  page.update = () => {
+    if (!page.awake) { page.news = true; return; }
+    if (!renew()) return;
+    if (facts(row.item) !== seen) show(); else if (row.item) playHint.say(playLabel(row.item));
+  };
   empty.append(text('emptytitle', 'Nothing in this tab yet'), text('emptybody', 'LB / RB show the other tabs.'));
   page.el = h('.collection', null, hero.el, film, h('.shades'), h('.topbar', null, power, tabs.el, h('.right', null, who, time)), info, cups, h('.covers', null, strip), empty, prompts([prompt('View', 'Spotlight', 'Search'), prompt('Menu', 'Menu', 'Settings')], [playHint, prompt('X', 'Details'), prompt('Y', 'Game options'), filterHint], '.collectionprompts'));
   return page;

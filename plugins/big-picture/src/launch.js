@@ -31,14 +31,14 @@ const begin = (o) => {
 /// Refreshes the page after a game closed and says how long it ran.
 const lifetime = SteamClient.GameSessions.RegisterForAppLifetimeNotifications(({ unAppID, bRunning }) => {
   const o = game(unAppID);
-  host.classList.toggle('rest', bRunning && !document.hasFocus());
+  settle();
   if (!o) return;
   if (!bRunning) setTimeout(() => {
     const s = sessions().findLast((x) => x.id === unAppID);
     if (s && Date.now() / 1000 - s.to < 20) notice(`You played ${nameOf(o)} for ${hours(s.to - s.from)}.`, 6000);
     answers.delete('captures');
     loadCaptures();
-    askTrophies(o).catch(quietly('trophies'));
+    askTrophies(o).then(checkTrophies).catch(quietly('trophies'));
   }, 1500);
   relist();
 });

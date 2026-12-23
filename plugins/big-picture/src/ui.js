@@ -27,7 +27,7 @@ const close = (s = top(), ms = 180) => {
   if (ms) fadeOut(s.el, ms); else s.el.remove();
   if (i !== screens.length) return;
   top()?.el.classList.remove('covered');
-  top()?.wake?.();
+  if (!resting) top()?.wake?.(); // the page under a launch screen stays asleep until the game is over
 };
 const back = () => { sound('Back'); close(); };
 const closeAll = () => { while (screens.length > 1) close(top(), 0); };
@@ -102,8 +102,9 @@ const walker = (moved) => {
 /// Adds what a page needs from its walker for the mouse.
 const withMouse = (page, walk) => Object.assign(page, { hover: (el) => walk.to(el), click: (el) => { const was = walk.el === el; walk.to(el, true); if (was || !el.dataset.strip) el.press?.(); } });
 
+const sameItems = (a, b) => a.length === b.length && a.every((x, i) => (x.card ?? x.appid) === (b[i].card ?? b[i].appid));
 /// A sideways shelf: only keeps the tiles around the chosen one on the page.
-const reel = (box, { make, place, before, after }) => {
+const reel = (box, { make, place, before, after, renew }) => {
   let items = [], sel = 0;
   const live = new Map();
   const draw = () => {
@@ -121,15 +122,18 @@ const reel = (box, { make, place, before, after }) => {
     get items() { return items; }, get sel() { return sel; }, get item() { return items[sel]; }, get el() { return live.get(sel); }, tile: (i) => live.get(i), draw,
     fill(list, at = 0) { for (const el of live.values()) { el.classList.add('gone'); el.remove(); } live.clear(); items = list; sel = clamp(at, 0, Math.max(0, list.length - 1)); draw(); },
     pick(i) { sel = clamp(i, 0, items.length - 1); draw(); },
+    /// Takes the same items in the same order, as Steam describes them now. The tiles stay.
+    renew(list) { items = list; if (renew) for (const [i, el] of live) renew(el, items[i]); },
     swap(i, k) { const list = [...items]; [list[i], list[k]] = [list[k], list[i]]; const a = live.get(i), b = live.get(k); items = list; if (a && b) { live.set(k, a); live.set(i, b); a.index = k; b.index = i; } sel = k; draw(); },
   };
 };
-/// Rows of tiles that slide sideways under a fixed highlight, as on Activity, the store and Details.
+/// Rows of tiles that slide sideways under a fixed highlight, as on Activity, the store and Details. A tile with a `load`
+/// gets its picture when it is about to come into view.
 const shelf = (title, tiles, pitch, cls = '') => {
   const strip = h('.strip', null, tiles), el = h(`.shelf${cls}`, null, title && text('shelftitle', title), h('.window', null, strip));
   for (const t of tiles) { t.classList.add('f'); t.dataset.strip = '1'; }
-  let at = 0;
-  return { el, items: tiles, show(i, room) { const fits = Math.max(1, Math.floor(room / pitch)); at = clamp(at, i - fits + 1, i); at = clamp(at, 0, Math.max(0, tiles.length - fits)); strip.style.transform = `translateX(${-at * pitch}px)`; } };
+  let at = 0, loaded = 0;
+  return { el, items: tiles, show(i, room) { const fits = Math.max(1, Math.floor(room / pitch)); at = clamp(at, i - fits + 1, i); at = clamp(at, 0, Math.max(0, tiles.length - fits)); strip.style.transform = `translateX(${-at * pitch}px)`; for (; loaded < Math.min(tiles.length, at + fits + 2); loaded++) tiles[loaded].load?.(); } };
 };
 
 // --- messages

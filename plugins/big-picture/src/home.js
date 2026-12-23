@@ -34,35 +34,39 @@ const canMove = (tab) => !TABS[tab]?.sort && !db().sorts[tab];
 
 /// The tab strip in the middle of the top bar, shared by the first page and the collection.
 const tabBar = (picked) => {
-  let ids = tabIds(), at = Math.max(0, ids.indexOf(setting('startTab')));
+  let ids = tabIds(), at = Math.max(0, ids.indexOf(setting('startTab'))), drawn = '';
+  const look = () => [at, ...ids.map((id) => TABS[id].name)].join('\n');
   const strip = h('.tabs'), el = h('.tabbar', null, badge('LB', '.key'), h('.tabwindow', null, strip), badge('RB', '.key'));
   for (const [i, b] of [el.firstChild, el.lastChild].entries()) { b.classList.add('f'); b.dataset.click = '1'; b.press = () => press(i ? 'RB' : 'LB'); }
   const show = (pop) => {
     const tabs = ids.map((id, i) => { const t = h('.tab.f', { textContent: TABS[id].name, press: () => { if (i !== at) turn(i - at); } }); t.dataset.click = '1'; t.classList.toggle('chosen', i === at); return t; });
     strip.replaceChildren(...tabs);
+    drawn = look();
     el.classList.toggle('sliding', ids.length > 5);
     if (ids.length > 5) requestAnimationFrame(() => { strip.style.transform = `translateX(${450 - tabs[at].offsetLeft - tabs[at].offsetWidth / 2}px)`; }); else strip.style.transform = '';
     if (pop) move(tabs[at], [{ opacity: 0.4, transform: 'scale(.86)' }, { opacity: 1, transform: 'none' }], 200);
   };
   const turn = (d) => { at = (at + d + ids.length) % ids.length; show(true); sound('navigation'); picked(ids[at], d); };
   show();
-  return { el, turn, get id() { return ids[at]; }, set(id) { ids = tabIds(); at = Math.max(0, ids.indexOf(id)); show(); }, renew() { const id = ids[at]; ids = tabIds(); at = Math.max(0, ids.indexOf(id)); show(); } };
+  return { el, turn, get id() { return ids[at]; }, set(id) { ids = tabIds(); at = Math.max(0, ids.indexOf(id)); show(); }, renew() { const id = ids[at]; ids = tabIds(); at = Math.max(0, ids.indexOf(id)); if (look() !== drawn) show(); } };
 };
 
 /// The clock, the picture of who is signed in, and the battery: at the top of the first page and of the collection.
 const topParts = () => {
   const time = text('time', clock()), who = h('.topavatar'), power = h('.battery');
+  let shown = '';
   const tick = () => {
-    time.textContent = clock();
+    const now = clock();
+    if (now !== time.textContent) time.textContent = now;
     const face = setting('avatar') && account.avatar;
     if (face !== who.face) { who.face = face; who.replaceChildren(...(face ? [art([face])] : [])); }
-    const p = steam.SystemPowerStore, level = p?.m_flBatteryLevel;
+    const p = steam.SystemPowerStore, level = p?.m_flBatteryLevel, percent = `${Math.round(level * 100)}%`;
     power.hidden = !setting('battery') || !p?.m_bHasBattery;
-    if (!power.hidden) power.replaceChildren(h('span.cell', null, h('i', { style: { transform: `scaleX(${level})` } })), `${Math.round(level * 100)}%`);
+    if (!power.hidden && percent !== shown) { shown = percent; power.replaceChildren(h('span.cell', null, h('i', { style: { transform: `scaleX(${level})` } })), percent); }
   };
   return { time, who, power, tick };
 };
-atEnd(clearInterval.bind(null, setInterval(() => top()?.tick?.(), 10000)));
+atEnd(clearInterval.bind(null, setInterval(() => { if (!resting && !host.hidden) top()?.tick?.(); }, 10000)));
 
 const home = (() => {
   const page = { wheel: 'x' }, hero = backdrop('.homehero');
@@ -81,10 +85,12 @@ const home = (() => {
   const row = reel(strip, {
     before: 7, after: 14,
     make: (item, i) => {
-      const t = h('.tile.f', { press: () => act() }, h('.glow'), h('.ring', null, h('i')), h('.lift', null, face(item), h('.shine', null, h('i'))), progress(item));
+      const t = h('.tile.f', { press: () => act() }, h('.glow'), h('.ring', null, h('i')), h('.lift', null, face(item), h('.shine', null, h('i'))));
       t.dataset.strip = '1';
+      progress(t, item);
       return t;
     },
+    renew: (t, item) => progress(t, item),
     place: (el, i, sel) => {
       const big = i === sel, first = Math.max(0, sel - ANCHOR);
       const x = i * SLOT + (big ? 10.1 : 8) + (i > sel ? (wide ? WIDE_GROW : GROW) : 0);
@@ -93,7 +99,13 @@ const home = (() => {
       el.classList.toggle('past', i < first);
     },
   });
-  const progress = (item) => { const p = !item.card && progressOf(item); return p ? h('.loading', null, h('i', { style: { transform: `scaleX(${p / 100})` } })) : null; };
+  const progress = (t, item) => {
+    const p = item.card ? 0 : progressOf(item);
+    if (p === (t.percent ?? 0)) return;
+    t.percent = p;
+    t.querySelector('.loading')?.remove();
+    if (p) t.append(h('.loading', null, h('i', { style: { transform: `scaleX(${p / 100})` } })));
+  };
   const showRow = () => {
     const sel = row.sel, first = Math.max(0, sel - ANCHOR), item = row.item;
     strip.style.transform = `translateX(${-first * SLOT}px)`;
@@ -106,12 +118,14 @@ const home = (() => {
   // --- the block under it
   const block = h('.block'), shots = h('.shots'), hold = h('.hold', null, block, h('.shotsbox', null, shots));
   const walk = walker((el) => {
-    if (el.dataset.strip) current?.shelf?.show(walk.col, view.w - 80 - 64);
+    if (el.dataset.strip) current?.shelf?.show(walk.col, view.w - 144);
     hints();
   });
-  let current = null;
+  let current = null, seen = '';
+  /// What the page says about the chosen game, or about all of them on a card. The progress is not part of it.
+  const facts = (item) => JSON.stringify((item?.card ? games() : item ? [item] : []).map((o) => [o.appid, o.installed, isRunning(o), played(o), lastPlayed(o)]));
   const gameBlock = (o) => {
-    const main = pill(playLabel(o), () => play(o)), more = pill('Details', () => { sound('Confirm'); open(detailsPage(o)); });
+    const main = pill(playLabel(o), () => play(game(o.appid) ?? o)), more = pill('Details', () => { sound('Confirm'); open(detailsPage(o)); });
     const heart = h('.pill.round.f', { press: () => { const yes = !isFavorite(o); setFavorite(o, yes); sound('Key'); heart.classList.toggle('loved', yes); move(heart, [{ transform: 'scale(.8)' }, { transform: 'none' }], 260); } }, h('i.mdl.empty', { textContent: '\uEB51' }), h('i.mdl.full', { textContent: '\uEB52' }));
     heart.classList.toggle('loved', isFavorite(o));
     const stats = h('.stats', null, stat('PLAYTIME', hours(played(o))), stat('LAST PLAYED', ago(lastPlayed(o))), stat('PLATFORM', platform(o)));
@@ -120,10 +134,10 @@ const home = (() => {
     slideIn(logo, -30, 0, 300);
     const add = (s) => { if (el.isConnected) { stats.append(s); fadeIn(s, 200); } };
     timeToBeat(o).then((t) => { if (t?.some(Boolean)) add(stat('TIME TO BEAT', hours(t[1] || t[0] || t[2]))); }).catch(quietly('time to beat'));
-    const trophies = (c) => { if (c?.total) add(stat('ACHIEVEMENTS', `${c.got} / ${c.total}`, bar((c.got / c.total) * 100))); };
-    const known = trophyCounts(o);
-    if (known) trophies(known); else if (isSteamGame(o)) askTrophies(o).then(trophies).catch(quietly('trophies'));
-    return { el, rows: [[main, more, heart]] };
+    const cupStat = (c) => stat('ACHIEVEMENTS', `${c.got} / ${c.total}`, bar((c.got / c.total) * 100)), known = trophyCounts(o);
+    if (known?.total) stats.append(cupStat(known)); // the block is not on the page yet, which `add` asks for
+    if (!known && isSteamGame(o)) askTrophies(o).then((c) => { if (c?.total) add(cupStat(c)); }).catch(quietly('trophies'));
+    return { el, main, rows: [[main, more, heart]] };
   };
   const showShots = async (o, mine) => {
     if (!setting('screenshots')) return;
@@ -131,8 +145,9 @@ const home = (() => {
     try { list = isSteamGame(o) ? (await storePage(o.appid))?.shots ?? [] : []; } catch (e) { quietly('screenshots')(e); }
     if (mine !== turn || !page.awake) return;
     if (!list.length) { shots.replaceChildren(text('noshots', 'No screenshots for this game')); fadeIn(shots, 300); return; }
-    const tiles = list.slice(0, 12).map((s, i) => h('.shot', { press: () => { sound('Confirm'); open(viewer(list.map((x) => ({ url: x.full, name: nameOf(o) })), i)); } }, art([s.thumb, s.full])));
+    const tiles = list.slice(0, 12).map((s, i) => { const t = h('.shot', { press: () => { sound('Confirm'); open(viewer(list.map((x) => ({ url: x.full, name: nameOf(o) })), i)); } }); t.load = () => t.append(art([s.thumb, s.full])); return t; });
     current.shelf = shelf(null, tiles, 470);
+    current.shelf.show(0, view.w - 144);
     shots.replaceChildren(current.shelf.el);
     tiles.forEach((t, i) => i < 5 && rise(t, i * 40, 12, 280));
     walk.set([...current.rows, tiles], true);
@@ -142,6 +157,7 @@ const home = (() => {
   const show = () => {
     const item = row.item, mine = ++turn;
     rest.forEach(clearTimeout); rest = [];
+    seen = facts(item);
     narrow();
     showRow();
     hold.classList.add('leaving');
@@ -217,6 +233,8 @@ const home = (() => {
     if (d) move(rowBox, [{ opacity: 0, transform: `translateX(${d * 60}px)` }, { opacity: 1, transform: 'none' }], 220);
     show();
   };
+  /// Takes what Steam says now. The row is only built again when other games belong in it.
+  const renew = () => { tabs.renew(); const list = items(); if (!sameItems(row.items, list)) { fill(); return false; } row.renew(list); return true; };
   const tabs = tabBar((id, d) => { toRow(); if (!setting('rememberGame')) delete kept[id]; fill(d, false); });
   const toRow = () => { if (level === 'row') return; level = 'row'; walk.el?.classList.remove('on'); row.el?.classList.remove('dim'); hints(); };
   const toBlock = (el) => { narrow(); level = 'block'; walk.to(el, true); };
@@ -228,7 +246,7 @@ const home = (() => {
     if (row.item.appid) kept[tabs.id] = row.item.appid;
     show();
   };
-  const stopMoving = () => { moving = false; rowBox.classList.remove('moving'); db().order = row.items.filter((x) => !x.card).map((o) => o.appid); save(); show(); notice('The new order is saved.'); };
+  const stopMoving = () => { moving = false; rowBox.classList.remove('moving'); db().order = row.items.filter((x) => !x.card).map((o) => o.appid); save(); if (renew()) show(); notice('The new order is saved.'); };
   const act = () => { const item = row.item; if (!item) return; if (item.card) { sound('Confirm'); item.open(); } else play(item); };
 
   page.toCollection = () => { if (screens[0] === page) { open(collectionPage(tabs.id)); sound('Open'); } else back(); };
@@ -266,13 +284,21 @@ const home = (() => {
     if (el.classList.contains('tile')) { toRow(); if (el.index === row.sel) act(); else pick(el.index); return; }
     toBlock(el); el.press();
   };
-  page.wake = () => { page.awake = true; tick(); topTrophies.hidden = !setting('topTrophies'); if (page.stale) { page.stale = false; tabs.renew(); fill(); } else show(); };
+  page.wake = () => { page.awake = true; tick(); topTrophies.hidden = !setting('topTrophies'); const { stale, news } = page; page.stale = page.news = false; if (stale) { tabs.renew(); fill(); } else if (!news || renew()) show(); };
   page.sleep = () => { page.awake = false; turn++; rest.forEach(clearTimeout); narrow(); };
   page.closed = () => { toRow(); page.sleep(); };
   page.el = h('.home', null, hero.el, h('.shades'), h('.topbar', null, power, tabs.el, h('.right', null, song, topTrophies, who, time)), rowBox, hold, prompts(left, []));
   page.el.querySelector('.prompts').lastChild.replaceWith(right);
   return Object.assign(page, {
-    tabs, get item() { return row.item; }, refill: () => { if (page.awake) { tabs.renew(); fill(); } else page.stale = true; },
+    tabs, isOn: (card) => row.item?.card === card, refill: () => { if (page.awake) { tabs.renew(); fill(); } else page.stale = true; },
+    /// Something in the library changed. While a game downloads that is every second or so, mostly for its progress alone.
+    update() {
+      if (!page.awake || moving) { page.news = true; return; }
+      if (!renew()) return;
+      if (facts(row.item) !== seen) { show(); return; }
+      if (row.item && !row.item.card) current?.main?.say(playLabel(row.item));
+      hints();
+    },
     /// Shows a game on this page, in the tab that is open or else in All games.
     find(o) { let list = items(), i = list.findIndex((x) => x.appid === o.appid); if (i < 0) { tabs.set('all'); list = items(); i = list.findIndex((x) => x.appid === o.appid); } if (i < 0) return false; toRow(); row.fill(list, i); if (page.awake) show(); return true; },
     begin(tab) { tabs.set(tab); row.fill(items(), setting('firstGame') ? cards().length : 0); },

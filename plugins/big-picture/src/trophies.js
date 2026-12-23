@@ -12,12 +12,13 @@ const trophySums = () => {
   }
   return { sum, recent: recent.sort((a, b) => b.at - a.at) };
 };
-/// Reads the trophies of every played game whose numbers are out of date, a few at a time.
+/// Reads the trophies of every played game whose numbers are out of date, a few at a time. A game that takes the screen stops it.
 let checking = null;
 const checkTrophies = () => (checking ??= (async () => {
   const todo = trophyGames().filter((o) => { const t = db().trophies[o.appid], none = db().notes[`no${o.appid}`]; return t ? t.p !== lastPlayed(o) : none !== lastPlayed(o); }), state = { done: 0, total: todo.length };
-  const next = async () => { for (let o; (o = todo.shift());) { state.name = nameOf(o); changed.dispatchEvent(new CustomEvent('checking', { detail: state })); try { const t = await askTrophies(o); if (!t.total) { db().notes[`no${o.appid}`] = lastPlayed(o); save(); } } catch (e) { quietly('trophies')(e); } state.done++; } };
+  const next = async () => { for (let o; !resting && (o = todo.shift());) { state.name = nameOf(o); changed.dispatchEvent(new CustomEvent('checking', { detail: state })); try { const t = await askTrophies(o); if (!t.total) { db().notes[`no${o.appid}`] = lastPlayed(o); save(); } } catch (e) { quietly('trophies')(e); } state.done++; } };
   await Promise.all([next(), next()]);
+  state.total = state.done;
   changed.dispatchEvent(new CustomEvent('checking', { detail: state }));
   checking = null;
 })());

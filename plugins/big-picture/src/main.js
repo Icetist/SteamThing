@@ -20,7 +20,19 @@ const filmPlays = () => {
   if (film && !now) filmOver = true;
   return !!now && !filmOver;
 };
+/// Lets go of everything that moves while a game has the screen or the window is hidden, and picks it up again after.
+/// A button that still arrives without the focus counts as being used, for a while.
+const IN_USE_MS = 10000;
+const settle = () => {
+  const now = document.hidden || (!document.hasFocus() && Date.now() - usedAt > IN_USE_MS && !!running());
+  if (now === resting) return;
+  resting = now;
+  host.classList.toggle('rest', now);
+  if (host.hidden || launching || idle.showing()) return;
+  if (now) top()?.sleep?.(); else { lastTouch = Date.now(); top()?.wake?.(); }
+};
 const follow = () => {
+  settle();
   const path = bpm()?.LocationPathName ?? '/library/home';
   if (away && path !== away && path !== seenPath && OURS.test(path)) away = null;
   seenPath = path;
@@ -28,7 +40,7 @@ const follow = () => {
   host.classList.toggle('under', modal);
   if (show === !host.hidden) return;
   host.hidden = !show;
-  if (show) { if (film) { film = null; fadeIn(layers, 600); } lastTouch = Date.now(); top()?.wake?.(); } else top()?.sleep?.();
+  if (show) { if (film) { film = null; fadeIn(layers, 600); } lastTouch = Date.now(); if (!resting) top()?.wake?.(); } else top()?.sleep?.();
 };
 
 // --- looks that settings change
@@ -40,7 +52,7 @@ const dress = () => {
   stage.classList.toggle('nohints', !setting('hints'));
   stage.classList.toggle('halo', setting('textShadow'));
 };
-const loadCaptures = () => captures().then((list) => { capturesNow = list; home.refill(); }).catch(quietly('captures'));
+const loadCaptures = () => captures().then((list) => { capturesNow = list; if (home.isOn('captures')) home.refill(); }).catch(quietly('captures'));
 
 dress();
 stage.append(wall, layers, notes);
@@ -55,7 +67,7 @@ atEnd(() => host.remove());
 
 const LOOKS = ['wallpaper', 'shade', 'sizing', 'hints', 'textShadow', ''], ROWS_CHANGE = /^(card|manyTabs|startTab|firstTab|screenshots|square|avatar|topTrophies|battery|clock24|buttons|$)/;
 changed.addEventListener('setting', ({ detail: name }) => { if (LOOKS.includes(name)) dress(); if (name === 'trailerSound') trailerSound = setting('trailerSound'); if (name === 'buttons') relabel(); if (ROWS_CHANGE.test(name)) for (const s of new Set([home, screens[0]])) s.refill(); });
-changed.addEventListener('library', () => { for (const s of screens) s.refill?.(); });
+changed.addEventListener('library', () => { for (const s of screens) s.update?.(); });
 changed.addEventListener('captures', loadCaptures);
 
 const libraryWatch = SteamClient.Apps.RegisterForAppOverviewChanges(() => relist());
@@ -63,9 +75,9 @@ atEnd(() => libraryWatch.unregister());
 const song = SteamClient.Music?.RegisterForMusicPlaybackChanges?.((s) => home.song(s?.bPlaying === false || s?.ePlaybackStatus === 0 ? '' : [s?.strTitle ?? s?.strTrackTitle, s?.strArtist].filter(Boolean).join('  ·  ')));
 atEnd(() => song?.unregister?.());
 
-// Resting while a game has the screen: no animation, no video, no timers that draw.
-on(window, 'blur', () => { host.classList.toggle('rest', !!running()); if (running() && !launching) top()?.sleep?.(); });
-on(window, 'focus', () => { const rested = host.classList.contains('rest'); host.classList.remove('rest'); lastTouch = Date.now(); if (rested && !host.hidden && !launching) top()?.wake?.(); });
+on(window, 'blur', settle);
+on(window, 'focus', () => { lastTouch = Date.now(); settle(); });
+on(document, 'visibilitychange', settle);
 
 const history = bpm()?.History?.listen?.(() => setTimeout(follow));
 const modals = bpm()?.ModalManager?.ModalCountChangedCallbacks?.Register?.(() => setTimeout(follow));

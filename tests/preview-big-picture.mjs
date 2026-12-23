@@ -1,6 +1,6 @@
 // Shows the Big Picture plugin in headless Chrome with a made-up Steam behind it, without touching the real one.
 //   node tests/preview-big-picture.mjs serve            keeps the page and Chrome running (stop it with Ctrl+C)
-//   node tests/preview-big-picture.mjs <out dir> <step>...   steps: key:Right*3  hold:Menu  wait:800  shot:home  js:<code>  set:name=value  size:1920x1080  fresh  film (fresh, with the start-up movie)
+//   node tests/preview-big-picture.mjs <out dir> <step>...   steps: key:Right*3  hold:Menu  wait:800  shot:home  js:<code>  set:name=value  size:1920x1080  fresh  film (fresh, with the start-up movie)  many (fresh, with 216 games)
 import http from 'node:http'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process';
 const HERE = path.resolve(path.dirname(new URL(import.meta.url).pathname.slice(1)), '..'), PLUGIN = path.join(HERE, 'plugins/big-picture'), WEB = 9632, PORT = 9631;
 const TYPES = { css: 'text/css', js: 'text/javascript', jpg: 'image/jpeg', wav: 'audio/wav', ttf: 'font/ttf', html: 'text/html; charset=utf-8' };
@@ -45,12 +45,12 @@ if (process.argv[2] === 'serve') {
   const size = (w, h) => c('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
   await c('Runtime.enable'); await c('Emulation.setFocusEmulationEnabled', { enabled: true }); await c('Performance.enable'); await c('Page.enable');
   const KEYS = { Up: ['ArrowUp', 38], Down: ['ArrowDown', 40], Left: ['ArrowLeft', 37], Right: ['ArrowRight', 39], A: ['Enter', 13], B: ['Escape', 27], X: ['x', 88], Y: ['y', 89], LB: ['q', 81], RB: ['e', 69], View: ['Tab', 9], Menu: ['m', 77], R3: ['t', 84], LT: ['Home', 36], RT: ['End', 35] };
-  const start = async (query = '') => { await size(1600, 900); await c('Page.navigate', { url: `http://127.0.0.1:${WEB}/${query}` }); for (let i = 0; i < 100; i++) { await wait(100); if ((await js('window.ready')).result?.value) return; } console.log('did not start'); };
+  const start = async (query = '') => { await size(1600, 900); await c('Page.navigate', { url: `http://127.0.0.1:${WEB}/${query}` }); for (let i = 0; i < 600; i++) { await wait(100); if ((await js('window.ready')).result?.value) return; } console.log('did not start'); };
   const tap = async (k, ms = 0) => { const [key, code] = KEYS[k] ?? [k, k.toUpperCase().charCodeAt(0)], p = { key, windowsVirtualKeyCode: code }; await c('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...p }); if (ms) await wait(ms); await c('Input.dispatchKeyEvent', { type: 'keyUp', ...p }); };
   for (const s of steps) {
     const i = s.indexOf(':'), what = i < 0 ? s : s.slice(0, i), arg = s.slice(i + 1);
     if (what === 'fresh') { said.clear(); await start(); }
-    else if (what === 'film') { said.clear(); await start('?film'); }
+    else if (what === 'film' || what === 'many') { said.clear(); await start(`?${what}`); }
     else if (what === 'key') { const [k, times = 1] = arg.split('*'); for (let t = 0; t < times; t++) { await tap(k); await wait(60); } }
     else if (what === 'hold') await tap(arg, 750);
     else if (what === 'wait') await wait(Number(arg));

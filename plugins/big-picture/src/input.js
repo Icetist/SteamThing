@@ -2,10 +2,11 @@
 const PAD = { 1: 'A', 2: 'B', 3: 'X', 4: 'Y', 5: 'LB', 6: 'RB', 7: 'LT', 8: 'RT', 9: 'Up', 10: 'Down', 11: 'Left', 12: 'Right', 13: 'View', 14: 'Menu', 15: 'L3', 16: 'R3' };
 const KEYS = { ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right', Enter: 'A', Escape: 'B', Backspace: 'B', x: 'X', y: 'Y', q: 'LB', e: 'RB', Tab: 'View', m: 'Menu', t: 'R3', Home: 'LT', End: 'RT', PageUp: 'LB', PageDown: 'RB' };
 const HOLD_MS = 600, held = new Map();
-let lastTouch = Date.now();
+let lastTouch = Date.now(), usedAt = 0;
 
 const press = (button, repeat = false) => {
   lastTouch = Date.now();
+  if (resting) { usedAt = lastTouch; settle(); }
   if (idle.showing()) { idle.stop(); return; }
   try { top()?.key(button, repeat); } catch (e) { quietly(`button ${button}`)(e); }
 };
@@ -57,6 +58,12 @@ const keyed = (down) => (e) => {
   setMode('keys');
   if (!typed) change(button, down, e.repeat);
 };
+// F11 goes to the desktop from everywhere, also from Steam's own pages. The way here is in shortcut.js.
+on(window, 'keydown', (e) => {
+  if (e.key !== 'F11' || e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  toDesktop();
+}, { capture: true });
 on(window, 'keydown', keyed(true), { capture: true });
 on(window, 'keyup', keyed(false), { capture: true });
 

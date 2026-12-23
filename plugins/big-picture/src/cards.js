@@ -101,6 +101,7 @@ const CARDS = {
         let i = 0;
         const say = () => {
           if (!card.el.isConnected) { clearInterval(timer); return; }
+          if (!home.awake) return;
           const [head, line, item] = turns[i++ % turns.length];
           card.head.textContent = head; card.line.textContent = line; featured = item; home.repaint();
           fadeIn(card.head, 300); fadeIn(card.line, 300);

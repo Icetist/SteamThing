@@ -15,7 +15,7 @@ const art = (urls, cls = '', none) => {
 const squareArt = (o, cls = '') => {
   const box = h(`.square${cls}`), show = () => box.replaceChildren(art(squares(o), '', () => box.append(text('noart', nameOf(o)))));
   show();
-  if (!knownSquare(o)) askSquares(o).then((found) => { if (found.length && !box.closest('.gone')) show(); });
+  if (!knownSquare(o)) wantSquare(o, box, (found) => { if (found.length && box.isConnected) show(); });
   return box;
 };
 const logoArt = (o, cls = '') => {
@@ -139,10 +139,14 @@ const clip = (name) => {
 const KEY_SOUNDS = ['Key1', 'Key2', 'Key3', 'Key4', 'Key5'];
 let lastKey = '';
 const anyKey = () => { const rest = KEY_SOUNDS.filter((k) => k !== lastKey); lastKey = rest[Math.floor(Math.random() * rest.length)]; return lastKey; };
+/// An open sound output costs work even in silence, so it rests when nothing has sounded for a while.
+const SILENCE_MS = 30000, hush = debounce(() => speaker?.suspend().catch(quietly('sound')), SILENCE_MS);
 const LOUDNESS = { navigation: 0.7, Key: 0.8, Confirm: 0.7, Back: 0.7, Open: 0.7, Success: 0.85, Start: 0.8, Alert: 0.8 };
 const sound = async (name) => {
-  if (!setting('sounds') || host.classList.contains('rest')) return;
+  if (!setting('sounds') || resting) return;
   speaker ??= new AudioContext({ latencyHint: 'interactive' });
+  if (speaker.state === 'suspended') speaker.resume().catch(quietly('sound'));
+  hush();
   const isKey = name.startsWith('Key'), buffer = await clip(name === 'Key' ? anyKey() : name);
   if (!buffer) return;
   const source = speaker.createBufferSource(), gain = speaker.createGain();
@@ -154,7 +158,7 @@ const sound = async (name) => {
 };
 /// Loads the keys before the first letter, so that one is not late.
 const warmKeys = () => { if (setting('sounds') && speaker) [...KEY_SOUNDS, 'KeySpace'].forEach(clip); };
-atEnd(() => speaker?.close());
+atEnd(() => { hush.stop(); speaker?.close(); });
 
 // --- fonts live on the document; the shadow root uses them from there
 const icons = new FontFace('Material Icons Steam', `url(${steamthing.url('fonts/MaterialIcons-Regular.ttf')})`);
