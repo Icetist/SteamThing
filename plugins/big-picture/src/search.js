@@ -29,8 +29,8 @@ const typingPage = ({ title, placeholder, nothing, none, find, make, pick, cls =
     shape();
     walk.to(at ?? keys[1][0], true);
   }, 120);
-  const write = () => { typed.textContent = q; hint.hidden = !!q; sound('Key'); look(); };
-  const type = (c) => { if (q.length < MAX_LETTERS) { q += c; write(); } };
+  const write = (noise = 'Key') => { typed.textContent = q; hint.hidden = !!q; sound(noise); look(); };
+  const type = (c) => { if (q.length < MAX_LETTERS) { q += c; write(c === ' ' ? 'KeySpace' : 'Key'); } };
   const erase = () => { if (q) { q = q.slice(0, -1); write(); } };
   const first = () => found[0]?.el.press();
   page.type = (k, e) => {
@@ -50,6 +50,7 @@ const typingPage = ({ title, placeholder, nothing, none, find, make, pick, cls =
   walk.to(keys[1][0], true);
   page.el.querySelectorAll('.keys').forEach((r, i) => rise(r, 80 + i * 45, 14, 260));
   sound('Open');
+  warmKeys();
   return page;
 };
 const searchPage = () => typingPage({

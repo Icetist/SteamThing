@@ -1,8 +1,8 @@
 # Where things come from
 
 - The interface is inspired by Selene by mattxslv (https://github.com/mattxslv/Selene).
-- The sounds `navigation`, `Key` and `Success` come from Selene and are under the MIT licence below.
-- `Confirm`, `Back`, `Open`, `Start` and `Alert` are made by `tests/sounds.py`.
+- The sounds `navigation` and `Success` come from Selene and are under the MIT licence below.
+- `Confirm`, `Back`, `Open`, `Start`, `Alert` and the `Key` sounds are made by `tests/sounds.py`.
 - Icons: Material Icons by Google, Apache 2.0 (`fonts/MaterialIcons-LICENSE.txt`), and Windows' own Segoe MDL2 Assets.
 - The wallpapers belong to their artists and come with Omarchy's Vantablack theme. They are here for personal use; leave them out if you share this folder.
 - `startup.webm` is the owner's own film.

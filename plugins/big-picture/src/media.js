@@ -135,18 +135,25 @@ const clip = (name) => {
   if (!clips.has(name)) clips.set(name, fetch(steamthing.url(`sounds/${name}.wav`)).then((r) => r.arrayBuffer()).then((b) => speaker.decodeAudioData(b)).catch((e) => { quietly(`sound ${name}`)(e); return null; }));
   return clips.get(name);
 };
+// A key never sounds the same twice in a row, like a real keyboard.
+const KEY_SOUNDS = ['Key1', 'Key2', 'Key3', 'Key4', 'Key5'];
+let lastKey = '';
+const anyKey = () => { const rest = KEY_SOUNDS.filter((k) => k !== lastKey); lastKey = rest[Math.floor(Math.random() * rest.length)]; return lastKey; };
 const LOUDNESS = { navigation: 0.7, Key: 0.8, Confirm: 0.7, Back: 0.7, Open: 0.7, Success: 0.85, Start: 0.8, Alert: 0.8 };
 const sound = async (name) => {
   if (!setting('sounds') || host.classList.contains('rest')) return;
   speaker ??= new AudioContext({ latencyHint: 'interactive' });
-  const buffer = await clip(name);
+  const isKey = name.startsWith('Key'), buffer = await clip(name === 'Key' ? anyKey() : name);
   if (!buffer) return;
   const source = speaker.createBufferSource(), gain = speaker.createGain();
-  gain.gain.value = (LOUDNESS[name] ?? 0.8) * (setting('volume') / 100);
+  gain.gain.value = (LOUDNESS[name] ?? 0.8) * (setting('volume') / 100) * (isKey ? 0.85 + Math.random() * 0.15 : 1);
+  if (isKey) source.playbackRate.value = 0.98 + Math.random() * 0.04;
   source.buffer = buffer;
   source.connect(gain).connect(speaker.destination);
   source.start();
 };
+/// Loads the keys before the first letter, so that one is not late.
+const warmKeys = () => { if (setting('sounds') && speaker) [...KEY_SOUNDS, 'KeySpace'].forEach(clip); };
 atEnd(() => speaker?.close());
 
 // --- fonts live on the document; the shadow root uses them from there
