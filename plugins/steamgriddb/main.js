@@ -12,12 +12,9 @@ const PAGE = 50;
 const steam = await steamthing.steam();
 
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
-const currentApp = () => {
-  const path = steam.MainWindowBrowserManager?.m_history?.location?.pathname;
-  const fromPath = /\/app\/(\d+)/.exec(document.title === 'Steam' ? path : '')?.[1];
-  const art = document.querySelector('.sharedappdetailsheader_ImgSrc, .sharedappdetailsheader_TopCapsule img')?.src ?? '';
-  return Number(fromPath ?? /\/(?:assets|apps|customimages)\/(\d+)/.exec(art)?.[1] ?? 0);
-};
+// The pages this window has gone through. Steam sets it up a moment after the window opens.
+const pages = () => [...(steam.SteamUIStore?.WindowStore?.SteamUIWindows ?? [])].find((w) => w.BrowserWindow === window)?.History;
+const currentApp = () => Number(/^\/library\/app\/(\d+)/.exec(pages()?.location.pathname)?.[1] ?? 0);
 
 async function api(path) {
   if (!steamthing.settings.key) throw new Error('Add your SteamGridDB API key first: press Ctrl+Shift+K and open SteamGridDB.');
@@ -108,16 +105,16 @@ const style = el('style', { textContent: `
 document.head.append(style);
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && dialog) { e.stopPropagation(); close(); } }, { capture: true, signal: life.signal });
 const isDesktop = document.title === 'Steam';
-const placeOnBanner = () => {
+const DRAWN_MS = 150, RETRY_MS = 500;
+let timer = 0, leave;
+const place = () => {
   timer = 0;
-  const header = document.querySelector('.appdetailsheader_Container');
+  const header = currentApp() && document.querySelector('.appdetailsheader_Container');
   if (header && button.parentNode !== header) header.append(button);
 };
-// The same kind of menu opens on a right click in the game list, for another game, so remember what was clicked.
-let fromGear = false;
-for (const type of ['click', 'contextmenu']) addEventListener(type, (e) => { fromGear = type === 'click' && !!e.target.closest?.('.appdetailsplaysection_MenuButtonContainer'); }, { capture: true, signal: life.signal });
+const soon = () => { timer ||= setTimeout(place, DRAWN_MS); };
 const addToGearMenu = () => {
-  const menu = fromGear && document.querySelector('.basiclibrary_LibraryContextMenu');
+  const menu = document.querySelector('.basiclibrary_LibraryContextMenu');
   if (!menu || menu.querySelector('#steamgriddb-item')) return;
   const plain = [...menu.querySelectorAll('[role=menuitem]')].filter((i) => !i.querySelector('svg')), last = plain.at(-1), app = currentApp();
   if (!last || !app) return;
@@ -130,10 +127,23 @@ const addToGearMenu = () => {
   last.before(item);
 };
 const closeMenu = (menu) => menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true, cancelable: true }));
-let timer = 0;
-const place = isDesktop ? addToGearMenu : placeOnBanner;
 // The menu entry has to be there before the menu is first drawn, so on the desktop there is no delay.
-const watch = new MutationObserver(isDesktop ? place : () => { timer ||= setTimeout(place, 150); });
-watch.observe(document.body, { childList: true, subtree: true });
-place();
-return () => { watch.disconnect(); clearTimeout(timer); life.abort(); button.remove(); style.remove(); document.getElementById('steamgriddb-item')?.remove(); close(); };
+const watch = new MutationObserver(isDesktop ? addToGearMenu : () => { if (!button.isConnected) soon(); });
+const look = () => watch.observe(document.body, { childList: true, subtree: true });
+// The same kind of menu opens on a right click in the game list, for another game, so it is looked for only after a click on the gear.
+const onClick = (e) => { if (e.type === 'click' && e.target.closest?.('.appdetailsplaysection_MenuButtonContainer')) look(); else watch.disconnect(); };
+// Steam draws a game's page some time after going to it, and may draw it again, so the window is watched while such a page is open.
+const follow = () => {
+  if (!currentApp()) return watch.disconnect();
+  look();
+  soon();
+};
+const start = () => {
+  leave = pages()?.listen(follow);
+  if (!leave) { timer = setTimeout(start, RETRY_MS); return; }
+  place();
+  follow();
+};
+if (isDesktop) for (const type of ['click', 'contextmenu']) addEventListener(type, onClick, { capture: true, signal: life.signal });
+else start();
+return () => { leave?.(); watch.disconnect(); clearTimeout(timer); life.abort(); button.remove(); style.remove(); document.getElementById('steamgriddb-item')?.remove(); close(); };

@@ -2,26 +2,30 @@ const app = /^\/app\/(\d+)/.exec(location.pathname)?.[1];
 const anchor = document.querySelector('#game_area_purchase, .game_area_purchase');
 if (!app || !anchor) return;
 const API = 'https://www.cheapshark.com/api/1.0/';
-const DAY = 86400000;
+const DAY = 86400000, SHOPS_TTL = 30 * DAY;
 const get = async (path) => {
   const r = await steamthing.fetch(API + path);
   if (!r.ok) throw new Error(`CheapShark answered with error ${r.status}`);
   return r.json();
 };
 
-// One day of caching keeps this polite and makes repeat visits instant.
+const askShops = async () => ({ at: Date.now(), names: Object.fromEntries((await get('stores')).map((s) => [s.storeID, s.storeName])) });
+
+// One day of caching keeps this polite and makes repeat visits instant. The names of the shops hardly ever change.
 async function prices() {
-  const cache = (await steamthing.storage.get()) ?? {};
+  let { shops, ...cache } = (await steamthing.storage.get()) ?? {};
   if (cache[app]?.at > Date.now() - DAY) return cache[app];
   const [match] = await get(`games?steamAppID=${app}`);
   let found = { at: Date.now() };
   if (match) {
-    const [game, stores] = await Promise.all([get(`games?id=${match.gameID}`), get('stores')]);
+    const isKnown = shops?.at > Date.now() - SHOPS_TTL;
+    const [game, now] = await Promise.all([get(`games?id=${match.gameID}`), isKnown ? shops : askShops()]);
+    shops = now;
     const best = game.deals[0];
-    found = { ...found, low: game.cheapestPriceEver, best: best && { price: best.price, id: best.dealID, store: stores.find((s) => s.storeID === best.storeID)?.storeName ?? 'another shop' } };
+    found = { ...found, low: game.cheapestPriceEver, best: best && { price: best.price, id: best.dealID, store: shops.names[best.storeID] ?? 'another shop' } };
   }
   const fresh = Object.entries(cache).filter(([, v]) => v.at > Date.now() - DAY);
-  await steamthing.storage.set({ ...Object.fromEntries(fresh), [app]: found });
+  await steamthing.storage.set({ ...Object.fromEntries(fresh), shops, [app]: found });
   return found;
 }
 

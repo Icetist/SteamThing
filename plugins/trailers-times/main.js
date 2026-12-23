@@ -4,7 +4,9 @@ const { settings } = steamthing;
 const DAY_MS = 86400000, TIMES_TTL = 30 * DAY_MS, MOVIES_TTL = 7 * DAY_MS, KEEP = 300;
 const STEAM_SOURCE = 1; // IGDB's number for Steam in external_games
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
-const life = new AbortController();
+// The pages this window has gone through. Steam sets it up a moment after the window opens.
+const pages = () => [...(steam.SteamUIStore?.WindowStore?.SteamUIWindows ?? [])].find((w) => w.BrowserWindow === window)?.History;
+const currentApp = () => Number(/^\/library\/app\/(\d+)/.exec(pages()?.location.pathname)?.[1] ?? 0);
 
 // --- saved answers, so a page asks the network once
 const saved = { movies: {}, times: {}, volume: 0.5, speed: 2e6, ...(await steamthing.storage.get()) };
@@ -15,12 +17,17 @@ const save = () => {
   }
   steamthing.storage.set(saved).catch((e) => steamthing.log('could not save', e));
 };
-const remember = async (kind, app, ttl, ask) => {
+// A game that is only passed on the way through the list is not asked about.
+const SETTLE_MS = 250;
+let hasNews = false;
+const remember = async (kind, app, ttl, ask, isOpen) => {
   const old = saved[kind][app];
   if (old && Date.now() - old.at < ttl) return old.v;
+  await new Promise((r) => setTimeout(r, SETTLE_MS));
+  if (!isOpen()) return null;
   const v = await ask(app);
   saved[kind][app] = { at: Date.now(), v };
-  save();
+  hasNews = true;
   return v;
 };
 
@@ -182,6 +189,8 @@ function openTheatre(movies, start) {
   addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); closeTheatre(); } }, { capture: true, signal });
   // Starting a game or minimising Steam must not leave a trailer talking.
   document.addEventListener('visibilitychange', () => { if (document.hidden) video.pause(); }, { signal });
+  const games = steam.SteamClient.GameSessions?.RegisterForAppLifetimeNotifications?.(({ bRunning }) => { if (bRunning) closeTheatre(); });
+  signal.addEventListener('abort', () => games?.unregister?.());
   document.body.append(host);
   close.focus();
   pick(start);
@@ -214,29 +223,41 @@ async function build(app, into) {
   const o = steam.appStore.GetAppOverviewByAppID(app);
   if (!o || o.BIsModOrShortcut?.()) return;
   const quiet = (what) => (e) => { steamthing.log(what, e); return null; };
-  const hasKey = settings.client_id && settings.client_secret;
+  const hasKey = settings.client_id && settings.client_secret, isOpen = () => into === host;
   const [movies, times] = await Promise.all([
-    settings.trailers === 'Yes' ? remember('movies', app, MOVIES_TTL, askMovies).catch(quiet('trailers')) : null,
-    settings.times === 'Yes' && hasKey ? remember('times', app, TIMES_TTL, askTimes).catch((e) => { quiet('time to beat')(e); return { problem: e.message }; }) : null,
+    settings.trailers === 'Yes' ? remember('movies', app, MOVIES_TTL, askMovies, isOpen).catch(quiet('trailers')) : null,
+    settings.times === 'Yes' && hasKey ? remember('times', app, TIMES_TTL, askTimes, isOpen).catch((e) => { quiet('time to beat')(e); return { problem: e.message }; }) : null,
   ]);
+  if (hasNews) { hasNews = false; save(); }
+  if (!isOpen()) return;
   const cards = [];
   if (movies?.length) cards.push(trailerCard(movies));
   if (times) cards.push(timesCard(o, times, times.problem));
   else if (settings.times === 'Yes' && !hasKey) cards.push(timesCard(o, null, 'Add a free IGDB key under SteamThing, Plugins to see the hours here, or open'));
   if (cards.length) { shadow(into, STYLE, ...cards); into.hidden = false; }
 }
-let timer = 0;
+const DRAWN_MS = 150, RETRY_MS = 500;
+let timer = 0, leave;
 const place = () => {
   timer = 0;
-  const app = Number(/^\/library\/app\/(\d+)/.exec(steam.MainWindowBrowserManager?.m_history?.location?.pathname ?? '')?.[1] ?? 0);
-  const column = app && document.querySelector('.appdetailsoverview_RightColumn');
+  const app = currentApp(), column = app && document.querySelector('.appdetailsoverview_RightColumn');
   if (app !== shown) { closeTheatre(); host?.remove(); host = null; shown = app; }
   if (!column) return;
   if (!host) { host = el('div', { id: 'steamthing-media', hidden: true }); build(app, host).catch((e) => steamthing.log('cards', e)); }
   if (host.parentNode !== column) column.prepend(host);
 };
-const watch = new MutationObserver(() => { timer ||= setTimeout(place, 150); });
-watch.observe(document.body, { childList: true, subtree: true });
-life.signal.addEventListener('abort', () => { watch.disconnect(); clearTimeout(timer); closeTheatre(); host?.remove(); });
-place();
-return () => life.abort();
+const soon = () => { timer ||= setTimeout(place, DRAWN_MS); };
+// Steam draws a game's page some time after going to it, and may draw it again, so the window is watched while such a page is open.
+const watch = new MutationObserver(() => { if (!host?.isConnected) soon(); });
+const follow = () => {
+  if (currentApp()) watch.observe(document.body, { childList: true, subtree: true }); else watch.disconnect();
+  soon();
+};
+const start = () => {
+  leave = pages()?.listen(follow);
+  if (!leave) { timer = setTimeout(start, RETRY_MS); return; }
+  place();
+  follow();
+};
+start();
+return () => { leave?.(); watch.disconnect(); clearTimeout(timer); closeTheatre(); host?.remove(); };
