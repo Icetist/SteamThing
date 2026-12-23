@@ -1,6 +1,7 @@
 # Where things come from
 
-- The layout follows **Selene** by mattxslv (https://github.com/mattxslv/Selene, MIT, notice below). The sounds `navigation`, `Key` and `Success` are Selene's. Selene's name, logo and its Square Enix sounds are not used.
+- The interface is inspired by Selene by mattxslv (https://github.com/mattxslv/Selene).
+- The sounds `navigation`, `Key` and `Success` come from Selene and are under the MIT licence below.
 - `Confirm`, `Back`, `Open`, `Start` and `Alert` are made by `tests/sounds.py`.
 - Icons: Material Icons by Google, Apache 2.0 (`fonts/MaterialIcons-LICENSE.txt`), and Windows' own Segoe MDL2 Assets.
 - The wallpapers belong to their artists and come with Omarchy's Vantablack theme. They are here for personal use; leave them out if you share this folder.

@@ -77,7 +77,7 @@ A black desktop theme with a slim side rail. Open a game's page, or rest the poi
 
 ### big-picture
 
-Replaces Big Picture with one row of covers over the selected game's art. It has its own pages for details, trailers, screenshots, achievements, friends' activity, news and the store, and it plays its own startup movie. The layout follows [Selene](https://github.com/mattxslv/Selene).
+Replaces Big Picture with one row of covers over the selected game's art. It has its own pages for details, trailers, screenshots, achievements, friends' activity, news and the store, and it plays its own startup movie.
 
 | Key | Action |
 |---|---|
@@ -140,7 +140,7 @@ The end-to-end test starts headless Chrome as a stand-in for Steam, so it needs 
 
 ## Credits
 
-* [Selene](https://github.com/mattxslv/Selene) by mattxslv, for the Big Picture layout and three of its sounds (MIT, see [NOTICE.md](plugins/big-picture/NOTICE.md))
+* [Selene](https://github.com/mattxslv/Selene) by mattxslv, the inspiration for the Big Picture interface. Three of the interface sounds are Selene's (MIT, see [NOTICE.md](plugins/big-picture/NOTICE.md)).
 * [Harmony](https://github.com/darklinkpower/Harmony) by darklinkpower, a Playnite theme that inspired the look of Mica
 * [Millennium](https://github.com/SteamClientHomebrew/Millennium) and [CSS Loader](https://github.com/suchmememanyskill/SDH-CssLoader), whose theme formats SteamThing reads
 * [SteamGridDB](https://www.steamgriddb.com), [IGDB](https://www.igdb.com) and [CheapShark](https://www.cheapshark.com) for the data

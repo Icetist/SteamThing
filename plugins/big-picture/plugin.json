@@ -2,7 +2,7 @@
   "name": "Steam Big Picture",
   "version": "1.0.0",
   "author": "SteamThing",
-  "description": "A new Big Picture: your games in one row, with trailers, screenshots, trophies, activity, news and the store. The layout follows Selene by mattxslv (MIT).",
+  "description": "A new Big Picture: your games in one row, with trailers, screenshots, trophies, activity, news and the store.",
   "startup_movie": "startup.webm",
   "scripts": [
     { "match": ["^SharedJSContext$"], "src": "src/state.js", "world": "main" },
