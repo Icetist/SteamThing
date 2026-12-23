@@ -1,0 +1,25 @@
+[package]
+name = "steamthing"
+version = "0.1.0"
+edition = "2021"
+description = "Themes and plugins for the Steam client (desktop and Big Picture) in one small native process"
+
+[dependencies]
+regex-lite = "0.1.9"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["raw_value", "preserve_order"] }
+
+[dependencies.windows-sys]
+version = "0.61"
+features = [
+  "Win32_Foundation", "Win32_Networking_WinHttp", "Win32_Security", "Win32_Storage_FileSystem",
+  "Win32_System_Console", "Win32_System_IO", "Win32_System_LibraryLoader", "Win32_System_Registry",
+  "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_Graphics_Gdi",
+]
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true

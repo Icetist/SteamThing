@@ -1,0 +1,171 @@
+{
+  "name": "Mica",
+  "author": "SteamThing",
+  "version": "1.5.0",
+  "description": "Clean black look: hovering a game lights the window with its art, behind see-through panels, with a slim side rail.",
+  "RootColors": "css/colors.css",
+  "Steam-WebKit": "css/store.css",
+  "UseDefaultPatches": false,
+  "Patches": [
+    {
+      "MatchRegexString": "^Steam$",
+      "TargetCss": [
+        "css/frame.css",
+        "css/library.css",
+        "css/game.css",
+        "css/controls.css",
+        "css/glass.css",
+        "css/covers.css",
+        "css/collections.css",
+        "css/filters.css",
+        "css/downloads.css"
+      ],
+      "TargetJs": [
+        "rail.js",
+        "ambient.js",
+        "label.js"
+      ]
+    },
+    {
+      "MatchRegexString": ".ContextMenuPopupBody",
+      "TargetCss": "css/controls.css"
+    },
+    {
+      "MatchRegexString": ".ModalDialogPopup",
+      "TargetCss": "css/controls.css"
+    },
+    {
+      "MatchRegexString": ".FullModalOverlay",
+      "TargetCss": "css/controls.css"
+    },
+    {
+      "MatchRegexString": "^notificationtoasts_",
+      "TargetCss": "css/controls.css"
+    },
+    {
+      "MatchRegexString": ".friendsui-container",
+      "TargetCss": [
+        "css/friends.css",
+        "css/controls.css"
+      ]
+    }
+  ],
+  "Conditions": {
+    "Show What's New": {
+      "description": "The news row at the top of the library.",
+      "default": "No",
+      "values": {
+        "No": {
+          "TargetCss": {
+            "affects": [
+              "^Steam$"
+            ],
+            "src": "home/hide-news.css"
+          }
+        },
+        "Yes": {}
+      }
+    },
+    "Show Add shelf": {
+      "description": "The button above your shelves. Turn it on when you want to add one.",
+      "default": "No",
+      "values": {
+        "No": {
+          "TargetCss": {
+            "affects": [
+              "^Steam$"
+            ],
+            "src": "home/hide-add-shelf.css"
+          }
+        },
+        "Yes": {}
+      }
+    },
+    "Shade": {
+      "description": "How dark the windows are. Grey is the tone of the original design.",
+      "default": "Dark",
+      "values": {
+        "Dark": {},
+        "Grey": {
+          "TargetCss": {
+            "affects": [
+              ".*"
+            ],
+            "src": "shade/grey.css"
+          }
+        },
+        "Black": {
+          "TargetCss": {
+            "affects": [
+              ".*"
+            ],
+            "src": "shade/black.css"
+          }
+        }
+      }
+    },
+    "Accent": {
+      "description": "Play button, selected item and progress bars.",
+      "default": "Blue",
+      "values": {
+        "Blue": {},
+        "Red": {
+          "TargetCss": {
+            "affects": [
+              ".*"
+            ],
+            "src": "accent/red.css"
+          }
+        },
+        "Green": {
+          "TargetCss": {
+            "affects": [
+              ".*"
+            ],
+            "src": "accent/green.css"
+          }
+        },
+        "Purple": {
+          "TargetCss": {
+            "affects": [
+              ".*"
+            ],
+            "src": "accent/purple.css"
+          }
+        },
+        "Orange": {
+          "TargetCss": {
+            "affects": [
+              ".*"
+            ],
+            "src": "accent/orange.css"
+          }
+        }
+      }
+    },
+    "Corner radius": {
+      "default": 12,
+      "slider": {
+        "cssVariable": "--mc-r",
+        "min": 0,
+        "max": 20,
+        "unit": "px"
+      }
+    },
+    "Rail labels": {
+      "description": "Show names under the icons on the left.",
+      "default": "No",
+      "values": {
+        "No": {},
+        "Yes": {
+          "TargetCss": {
+            "affects": [
+              "^Steam$"
+            ],
+            "src": "rail/labels.css"
+          }
+        }
+      }
+    }
+  }
+}

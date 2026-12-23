@@ -1,0 +1,67 @@
+/* Game page */
+/* Steam places the header picture behind the page; keep it above this background. */
+.appdetails_ScrollContainer { background: var(--mc-page) !important; isolation: isolate; }
+.appdetailsoverview_Container .appdetailsoverview_ColumnContainer { background: transparent !important; }
+.appdetailsoverview_Glassy .appdetailsoverview_BackdropGlass { background: linear-gradient(color-mix(in srgb, var(--mc-page) 25%, transparent), color-mix(in srgb, var(--mc-page) 85%, transparent) 82px, var(--mc-page) 170px) !important; backdrop-filter: blur(14px) !important; }
+
+/* Picture fills the full width instead of fading out at the sides. */
+.sharedappdetailsheader_ImgSrc:not(.sharedappdetailsheader_ImgBlurBackdrop) { width: 100% !important; max-width: none !important; mask-image: none !important; -webkit-mask-image: none !important; }
+.sharedappdetailsheader_ImgContainer { height: 100% !important; }
+
+.appdetailsplaysection_PlayBar { background: transparent !important; }
+.appdetailsplaysection_Container.appdetailsplaysection_StickyHeader .appdetailsplaysection_PlayBar { background: color-mix(in srgb, var(--mc-win) 82%, transparent) !important; backdrop-filter: blur(14px); }
+.appdetailsplaysection_InnerContainer { padding-top: 16px !important; }
+.appdetailsplaysection_PlayBarLabel { text-transform: none !important; letter-spacing: 0 !important; color: var(--mc-text-2) !important; font-size: 13px !important; font-weight: 600; }
+.appdetailsplaysection_PlayBarDetailLabel, .appdetailsplaysection_LastPlayed .appdetailsplaysection_LastPlayedInfo { color: var(--mc-text-3) !important; }
+.appdetailsplaysection_GameStat svg { color: var(--mc-text-2) !important; }
+.appdetailsplaysection_DetailsProgressContainer { background: var(--mc-deep) !important; }
+.appdetailsplaysection_DetailsProgressBar { background: var(--mc-accent) !important; }
+.appdetailsplaysection_MenuButton, .appdetailsplaysection_GameInfoButton { background: #ffffff14 !important; width: 36px !important; height: 36px !important; border-radius: 5px !important; }
+.appdetailsplaysection_MenuButton:hover, .appdetailsplaysection_GameInfoButton:hover, .appdetailsplaysection_MenuButton.appdetailsplaysection_MenuActive { background: #ffffff29 !important; }
+.appdetailsplaysection_GameInfoButton { width: auto !important; }
+.appdetailsplaysection_FavoriteButton.appdetailsplaysection_Favorited svg, .appdetailsplaysection_FavoriteButton.appdetailsplaysection_Favorited svg * { color: var(--mc-star) !important; fill: var(--mc-star) !important; }
+
+/* Green means the game can start; Steam colours other states itself. */
+.appactionbutton_PlayButtonContainer { border-radius: 4px !important; overflow: hidden; }
+.appactionbutton_PlayButtonContainer .appactionbutton_ButtonChild { background: var(--mc-accent) !important; border-radius: 4px; box-shadow: none !important; }
+.appactionbutton_PlayButtonContainer .appactionbutton_ButtonChild:hover { background: var(--mc-accent-hi) !important; }
+.appactionbutton_PlayButtonContainer .appactionbutton_ButtonText { text-transform: none !important; letter-spacing: 0 !important; font-weight: 500 !important; font-size: 17px !important; text-shadow: none !important; }
+/* No play triangle, as in the design. */
+.appactionbutton_PlayButtonContainer.appactionbutton_Green .appactionbutton_PlayButton > svg { display: none; }
+
+.appdetailsprimarylinkssection_LinksSection .appdetailssection_Body { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+.appdetailsprimarylinkssection_LinkInner { margin-inline-end: 34px !important; }
+.appdetailsprimarylinkssection_Anchor .appdetailsprimarylinkssection_Link { color: var(--mc-text-3) !important; background: transparent !important; border-radius: 4px !important; }
+.appdetailsprimarylinkssection_Anchor .appdetailsprimarylinkssection_Link:hover { color: var(--mc-text) !important; background: var(--mc-hover) !important; }
+
+.appdetailssection_Body { background: var(--mc-card) !important; border: 1px solid #ffffff08 !important; border-radius: var(--mc-r) !important; box-shadow: none !important; }
+.appdetailssection_Highlight { background: var(--mc-page) !important; }
+.appdetailssectionheader_LabelText { text-transform: none !important; letter-spacing: 0 !important; font-size: 15px !important; font-weight: 600 !important; color: var(--mc-text) !important; }
+.appdetailsactivitysection_StatusInputBox, .appdetailsactivitysection_StatusInputTextArea, .appdetailsactivitysection_PostTextEntry { background: var(--mc-page) !important; border-color: var(--mc-line) !important; border-radius: 4px !important; color: var(--mc-text) !important; box-shadow: none !important; }
+.appactivityday_EventBody, .appactivityday_PartnerEvent, .appactivityday_MajorUpdateContentContainer { background: var(--mc-card) !important; border-radius: var(--mc-r) !important; box-shadow: none !important; }
+.appactivityday_AppActivityDate { color: var(--mc-text-2) !important; text-transform: none !important; letter-spacing: 0 !important; }
+.appdetailsachievementssection_AchievementProgress, .appdetailsachievementssection_SingleAchievementProgressBar { background: var(--mc-accent) !important; }
+.appdetailstradingcardssection_Container { background: transparent !important; }
+.appactivityday_PartnerEventFeaturedHeader { background: var(--mc-accent) !important; }
+.appactivityday_PartnerEventFeatured, .appactivityday_PartnerEventFeatured::before, .appactivityday_PartnerEventFeatured::after, .appactivityday_PartnerEventFeatured > *, .appactivityday_PartnerEventLargeUpdate > * { border-color: transparent !important; outline: 0 !important; }
+.appactivityday_Event.appactivityday_PartnerEventLargeUpdate, .appactivityday_PartnerEventLargeImage_Container, .appactivityday_PartnerEventMediumImage_Container { background: var(--mc-card) !important; border-color: transparent !important; }
+.appactivityday_LeftSideMajorUpdateBar { background: transparent !important; }
+.appdetailssection_AppDetailsSection .appdetailssection_AppDetailsSectionContainer.appdetailssection_AppDetailsSectionContainer { background: transparent !important; box-shadow: none !important; }
+.posttextentry_PostButton { background: var(--mc-raised) !important; }
+/* Achievement bars: Steam gives this part no readable name. */
+.appdetailssection_AppDetailsSectionContainer ._3WOeX9PHv29FSw4EKlG77h { background: var(--mc-accent) !important; }
+
+/* One card per section, with its title inside. */
+.appdetailssection_AppDetailsSection:has(> .appdetailssectionheader_SectionHeader) { background: var(--mc-card) !important; border: 1px solid #ffffff0a; border-radius: var(--mc-r); margin: 0 10px 14px !important; padding: 0 !important; overflow: hidden; }
+.appdetailssection_AppDetailsSection > .appdetailssectionheader_SectionHeader { padding: 12px 16px !important; margin: 0 !important; border-bottom: 1px solid #ffffff0d; }
+.appdetailssection_AppDetailsSection:has(> .appdetailssectionheader_SectionHeader) > .appdetailssection_AppDetailsSectionContainer { margin: 0 !important; width: auto !important; }
+.appdetailssection_AppDetailsSection:has(> .appdetailssectionheader_SectionHeader) .appdetailssection_Body, .appdetailssection_AppDetailsSection:has(> .appdetailssectionheader_SectionHeader) .appdetailssection_Highlight { background: transparent !important; border: 0 !important; margin: 0 !important; width: auto !important; }
+.appdetailsplaysection_GameStatIcon svg { filter: grayscale(1); }
+.appdetailsheader_InCollection { background: #0000004d !important; border-color: #ffffff1a !important; border-radius: 4px; }
+.appdetailssection_AppDetailsSectionContainer, .appactivityday_Event, .appactivityday_PartnerEvent { border-image: none !important; }
+.appactivityday_PartnerEventFeaturedHeader { background: #ffffff0a !important; color: var(--mc-text-2) !important; font-size: 12px !important; border-bottom: 1px solid #ffffff0d; }
+.appdetailsachievementssection_HighlightDiv svg { filter: grayscale(1); }
+/* Steam's blurred picture slides down behind the page while scrolling; keep it to the strip under the header. */
+.appdetailsoverview_Container { background: linear-gradient(transparent 120px, var(--mc-page) 240px) !important; }
+.posttextentry_PostTextEntry, .posttextentry_PostTextEntryArea { background: var(--mc-page) !important; border-radius: 4px; }
+.smartscrollcontainer_ScrollToTopButton > * { background: var(--mc-raised-hi) !important; text-transform: none !important; letter-spacing: 0 !important; border-radius: var(--mc-r) var(--mc-r) 0 0; }

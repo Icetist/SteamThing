@@ -1,0 +1,55 @@
+/* Friends list and chat windows */
+html body { background: var(--mc-win) !important; }
+html body, html body div, html body span, html body input, html body textarea { font-family: var(--mc-font); }
+.friendsListContainer, .friendlistListContainer, .FriendsListContent { background: var(--mc-win) !important; }
+.friendListHeaderContainer, .currentUserContainer, .titleBarContainer, .statusHeaderGlow, .statusHeaderGradient { background: var(--mc-head) !important; box-shadow: none !important; }
+.currentUserContainer { border-bottom: 1px solid var(--mc-edge) !important; }
+.friendListInsetShadowTop, .friendListInsetShadowBottom { display: none !important; }
+.friendsListSectionTitle { background: var(--mc-win) !important; box-shadow: none !important; border-bottom: 1px solid #ffffff0d; }
+.friendsListSectionTitle, .friendsListSectionTitle * { text-transform: none !important; letter-spacing: 0 !important; }
+.friendGroup, .FriendsListContent .friendlistListContainer .friendGroup.onlineFriends, .FriendsListContent .friendlistListContainer .friendGroup.offlineFriends { background: transparent !important; border-top-color: #ffffff0d !important; }
+.friendGroup .groupName, .friendGroup.onlineFriends .groupName, .friendGroup.offlineFriends .groupName { color: var(--mc-text) !important; font-size: 13px !important; font-weight: 600; }
+.friendGroup .groupIcon { border-radius: 4px; }
+.friend:hover, .friend.selected { background: var(--mc-hover) !important; }
+
+/* Round pictures; the status strip becomes a dot. */
+.avatarHolder .avatar, .avatarHolder .avatarFrame { border-radius: 50% !important; }
+.friend .avatarHolder, .currentUserAvatar .avatarHolder { overflow: visible !important; position: relative; }
+.friend .avatarHolder .avatarStatus, .currentUserAvatar .avatarStatus {
+  display: block !important;
+  position: absolute !important; inset: auto -2px -1px auto !important; transform: none !important; z-index: 4 !important; width: 9px !important; height: 9px !important; min-width: 0 !important; margin: 0 !important;
+  border-radius: 50% !important; box-shadow: 0 0 0 2px var(--mc-win); background: #737373 !important;
+}
+.friend.online .avatarHolder .avatarStatus, .currentUserContainer.online .avatarStatus { background: #6dcff6 !important; }
+.friend.ingame .avatarHolder .avatarStatus, .currentUserContainer.ingame .avatarStatus { background: #8cd61d !important; }
+.friend.offline .avatarHolder .avatarStatus { display: none !important; }
+
+.friendSearchInput { background: var(--mc-field) !important; border-radius: 4px !important; box-shadow: none !important; color: var(--mc-text) !important; }
+.title-area-icon:hover { background: var(--mc-hover) !important; }
+.title-area-icon.closeButton:hover { background: #c42b1c !important; }
+
+.ChatTabs, .chatTabSetContainer { background: var(--mc-head) !important; }
+.chattabs_ChatTab { background: transparent !important; border-radius: var(--mc-r) var(--mc-r) 0 0 !important; }
+.chattabs_ChatTab.chattabs_Active { background: var(--mc-raised) !important; }
+.chatWindow, .chatBody, .chatDialogs, .chatHistory { background: var(--mc-win) !important; box-shadow: none !important; }
+.chatHeader, .chatHeaderGradient { background: var(--mc-win) !important; box-shadow: none !important; border-color: transparent !important; }
+.chatEntry { background: var(--mc-win) !important; box-shadow: none !important; }
+.chatEntry .chatentry { background: transparent !important; }
+.chatEntry textarea { background: var(--mc-field) !important; color: var(--mc-text) !important; border: 1px solid var(--mc-edge) !important; border-bottom-color: var(--mc-accent-text) !important; border-radius: var(--mc-r) !important; box-shadow: none !important; }
+.chatEntry button { background: transparent !important; box-shadow: none !important; }
+.chatEntry button:hover { background: var(--mc-hover) !important; border-radius: 4px; }
+
+/* Blue parts that only show with real content */
+.friendTab, .socialListTab { background: var(--mc-win) !important; box-shadow: none !important; }
+.currentUserContainer, .currentUserContainer::before, .currentUserContainer::after, .friendsTabButtonsContainer { background-image: none !important; }
+.title-area-highlight, .singleWindowFocusBar { background: transparent !important; }
+.chatRoomListContainer, .chatRoomListContainer .ChatRoomList, .chatRoomListGroupContainer { background: var(--mc-win) !important; box-shadow: none !important; }
+.friendListFooter, .friendsListFooter { background: var(--mc-win) !important; }
+.ChatRoomGroupAvatar { background: var(--mc-raised) !important; border-color: var(--mc-raised-hi) !important; }
+.avatarHolder .avatar { border-color: transparent !important; }
+
+/* Header and tab as in the design */
+.currentUserContainer .labelHolder { font-size: 16px; }
+.friendTab, .friendTab * { text-transform: none !important; letter-spacing: 0 !important; color: var(--mc-text); }
+.friendTab { height: 40px !important; border-bottom: 1px solid #ffffff0d; }
+.statusHeaderGlow { display: none !important; }

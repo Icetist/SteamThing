@@ -1,0 +1,7 @@
+{
+  "name": "Open on the library",
+  "version": "1.0.0",
+  "author": "SteamThing",
+  "description": "Closing Steam's window and opening it again shows the library, not the page you left. Minimising keeps the page. The page Steam starts on is Steam's own setting: Settings > Interface > Start up location.",
+  "scripts": [{ "match": ["^Steam$"], "src": "main.js", "world": "main" }]
+}

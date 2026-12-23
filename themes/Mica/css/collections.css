@@ -1,0 +1,51 @@
+/* Collections overview: a strip of real covers per tile. Steam's version blurs and tilts every tile, which is slow to draw. */
+.allcollections_Header, .collectionview_Header { align-items: center; }
+.allcollections_Label, .collectionview_CollectionName { font-size: 24px !important; font-weight: 700 !important; line-height: 32px !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--mc-text) !important; }
+.allcollections_Rule, .collectionview_Rule { visibility: hidden; }
+.allcollections_Grid { gap: 16px !important; }
+
+.allcollections_Collection { border: 0 !important; border-radius: 14px !important; overflow: hidden; background: var(--mc-card) !important; box-shadow: 0 4px 14px #0005 !important; transition: transform .28s cubic-bezier(.2,.8,.2,1), box-shadow .28s ease !important; }
+.allcollections_Collection:hover { transform: translateY(-4px); box-shadow: 0 0 0 2px var(--mc-accent-text), 0 14px 30px #000a !important; }
+.allcollections_CollectionBG { display: none !important; }
+.allcollections_CollectionImage { inset: 0 !important; width: 100% !important; height: 100% !important; border-radius: inherit !important; overflow: hidden; }
+.allcollections_CollectionImage::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#0000 30%, #000000b3 72%, #000000e6); }
+.allcollections_DisplayCaseContainerBounds, .allcollections_DisplayCaseContainer, .allcollections_AppGrid { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; margin: 0 !important; padding: 0 !important; transform: none !important; }
+.allcollections_AppGrid { display: flex !important; flex-flow: row nowrap !important; gap: 2px !important; }
+.allcollections_CapsuleImage { flex: 1 1 0 !important; min-width: 0 !important; width: auto !important; height: 100% !important; margin: 0 !important; border: 0 !important; box-shadow: none !important; filter: none !important; transform: none !important; opacity: 1 !important; }
+.allcollections_CapsuleImage:nth-child(n+4) { display: none !important; }
+.allcollections_CapsuleImage .allcollections_Image { width: 100% !important; height: 100% !important; padding: 0 !important; }
+.allcollections_CapsuleImage img { width: 100% !important; height: 100% !important; object-fit: cover; }
+
+.allcollections_CollectionLabel { inset: auto 14px 12px !important; width: auto !important; height: auto !important; padding: 0 !important; text-align: left !important; font-size: 15px !important; font-weight: 600 !important; line-height: 19px !important; letter-spacing: 0 !important; text-transform: none !important; color: #fff !important; text-shadow: 0 1px 3px #000c; }
+.allcollections_CollectionLabelCount { font-size: 12px !important; font-weight: 400 !important; line-height: 17px !important; letter-spacing: 0 !important; color: #ffffffb0 !important; text-align: left !important; }
+.allcollections_NewCollection { box-shadow: inset 0 0 0 1px #ffffff14 !important; }
+
+/* One collection */
+.collectionview_OuterContainer { background: transparent !important; }
+.collectionview_SectionCount { font-size: 15px !important; color: var(--mc-text-3) !important; margin-left: 6px; }
+.appgrid_AppGridSectionHeader::after { background: none !important; }
+.appgrid_AppGridSectionHeader .appgrid_Rule { visibility: hidden; }
+.appgrid_SortingDropDown .DialogDropDown { height: 32px !important; padding: 0 14px !important; border: 0 !important; border-radius: 16px !important; background: var(--mc-raised) !important; align-items: center; }
+.appgrid_SortingDropDown .DialogDropDown:hover { background: var(--mc-raised-hi) !important; }
+.appgrid_SortingDropDown .DialogDropDown_CurrentDisplay, .appgrid_SortingDropDown .DialogDropDown_Arrow { background: transparent !important; height: auto !important; padding: 0 !important; font-size: 13px !important; font-weight: 600; }
+.appgrid_SortingDropDown .DialogDropDown_CurrentDisplay { margin-right: 6px; }
+.appgrid_CollectionOptions { height: auto !important; padding-bottom: 10px; }
+/* What a dynamic collection filters by, and the button that changes it */
+.collectionview_DynamicCollectionLabelAndButton { padding: 6px 12px !important; border-radius: 16px !important; background: #ffffff0f; transition: background .18s ease; }
+.collectionview_DynamicCollectionLabelAndButton:hover { background: #ffffff24 !important; border-radius: 16px !important; }
+.collectionview_DynamicCollectionLabelAndButton .collectionview_DynamicCollectionLabel { font-size: 13px !important; line-height: 18px !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--mc-text) !important; }
+.collectionview_DynamicCollectionLabelAndButton .collectionview_DynamicCollectionLabel svg { width: 16px !important; height: 16px !important; fill: var(--mc-accent-text) !important; }
+.collectionview_DynamicCollectionLabelAndButton .collectionview_EditButton { align-self: center !important; margin: 0 0 0 8px !important; display: grid; place-items: center; }
+.collectionview_DynamicCollectionSubHeader { align-items: center; padding-top: 10px !important; padding-bottom: 6px; }
+/* The tags: Steam gives them 14 px of height and pushes the text to the lower edge. The same tags show in the list filter. */
+.gamelistsearchbar_SearchFilterInput .gamelistsearchbar_FilterTag { box-sizing: border-box; height: 24px !important; margin: 2px 4px 2px 0 !important; padding: 0 10px !important; align-items: center; border-radius: 12px !important; background: color-mix(in srgb, var(--mc-accent) 34%, transparent) !important; color: var(--mc-accent-text) !important; font-family: var(--mc-font) !important; font-size: 12px !important; font-weight: 600; line-height: 24px !important; white-space: nowrap; }
+.gamelistsearchbar_SearchFilterInput .gamelistsearchbar_FilterTag > * { line-height: inherit; }
+.gamelistsearchbar_SearchFilterInput .gamelistsearchbar_FilterTag .gamelistsearchbar_FiltertagSpacer { width: 0 !important; }
+.gamelistsearchbar_SearchFilterInput .gamelistsearchbar_FilterTag svg { opacity: .7; margin-inline-start: 6px; }
+.gamelistsearchbar_SearchFilterInput.gamelistsearchbar_Disabled .gamelistsearchbar_FilterTag { opacity: 1 !important; }
+.gamelistsearchbar_SearchFilterInput .gamelistsearchbar_FilterTag.gamelistsearchbar_Error, .gamelistsearchbar_SearchFilterInput .gamelistsearchbar_FilterTag.gamelistsearchbar_RemovedAppTag { background: #c42b1c55 !important; color: #ff9a92 !important; }
+.collectionview_DynamicCollectionSubHeader .gamelistsearchbar_SearchFilterInput { padding: 0 !important; margin: 0 !important; background: transparent !important; border: 0 !important; }
+/* A 50 px blur behind every single cover */
+.appgrid_LibraryImageBackgroundGlow { display: none !important; }
+
+@media (prefers-reduced-motion: reduce) { .allcollections_Collection { transition: none !important; } .allcollections_Collection:hover { transform: none; } }

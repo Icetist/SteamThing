@@ -1,0 +1,67 @@
+/* Store and community pages. These sites change on their own, so this keeps to stable names and roles. */
+body, body.v6, body.v7, body.flat_page, .responsive_page_template_content { background-color: var(--mc-page) !important; }
+body.v6.home_page, body.v7.home_page, .home_page_gutter, .home_page_body_ctn { background: var(--mc-page) !important; }
+body, input, button, select, textarea, .home_section_title, .tab_item_name, h1, h2, h3 { font-family: "Segoe UI Variable Text", "Segoe UI", "Motiva Sans", sans-serif; }
+#global_header { background: var(--mc-page) !important; }
+
+/* Store menu */
+[data-featuretarget="store-menu-v7"] div:has(> [role="navigation"]) { background: var(--mc-page) !important; box-shadow: none !important; }
+[data-featuretarget="store-menu-v7"] [role="navigation"] button { color: #f3f3f3 !important; }
+[data-featuretarget="store-menu-v7"] form[role="search"] { background: var(--mc-field) !important; border: 0 !important; border-bottom: 2px solid #c0c0c0 !important; border-radius: 6px !important; overflow: hidden; }
+[data-featuretarget="store-menu-v7"] form[role="search"] button { background: transparent !important; }
+[data-featuretarget="store-menu-v7"] form[role="search"]:focus-within { border-bottom-color: var(--mc-accent-text) !important; }
+
+/* Front page */
+.home_section_title, .home_page_content h2 { text-transform: none !important; letter-spacing: 0 !important; font-weight: 600 !important; }
+.home_cluster_ctn, .home_ctn, .home_ctn.home_cluster_ctn, .home_tabs_row, .page_background_holder, .specials_ctn, .home_marketing_message, .spotlight_block { background-image: none !important; background-color: transparent !important; }
+.store_main_capsule, .store_capsule, .capsule, .tab_item, .cluster_capsule, .home_area_spotlight { border-radius: 8px !important; overflow: hidden; }
+.store_main_capsule .info, .store_capsule, .tab_item, .home_area_spotlight { background: var(--mc-card) !important; }
+.tab_item:hover, .tab_item.focus { background: var(--mc-raised-hi) !important; }
+.tab_item.focus * { color: #f3f3f3 !important; }
+.tab_item_top_tags .top_tag, .top_tag { color: #9a9a9a !important; }
+.home_tabs_content, .tab_preview_container, .tab_content_ctn { background: var(--mc-card) !important; border-radius: 8px !important; }
+.tab_preview { background: transparent !important; }
+.tab_preview h2, .tab_preview .similar_tab, .tab_preview * { color: #e0e0e0 !important; }
+.carousel_thumbs > div { background: #6b6b6b !important; border-radius: 5px !important; }
+.carousel_thumbs > div.focus { background: #a8a8a8 !important; }
+
+/* Game page */
+.game_page_background, .game_page_background.game { background-color: var(--mc-page) !important; }
+.game_background_glow { background-image: none !important; }
+.apphub_AppName, .apphub_HeaderStandardTop .apphub_AppName { color: #fff !important; }
+.block.game_media_and_summary_ctn, .game_background_glow > .page_content_ctn > .block { background: transparent !important; }
+.glance_ctn, .rightcol.game_meta_data > .block, .game_area_purchase_game, .game_area_details_specs_ctn, .sys_req, #category_block, .game_area_dlc_section, .user_reviews_filter_menu, #game_highlights {
+  background: var(--mc-card) !important; border-radius: 8px !important; box-shadow: none !important; border-color: #ffffff0f !important;
+}
+.game_area_purchase_game { border: 1px solid #ffffff0f !important; }
+.glance_tags .app_tag, .app_tag, a.app_tag, .btn_grey_steamui { background: var(--mc-raised) !important; color: #f3f3f3 !important; border: 1px solid var(--mc-raised-hi) !important; border-radius: 14px !important; padding: 0 9px !important; box-shadow: none !important; }
+.app_tag:hover { background: var(--mc-raised-hi) !important; }
+.game_review_summary { color: var(--mc-accent-text) !important; }
+.game_review_summary.mixed { color: #cbb27c !important; }
+.user_reviews .subtitle, .glance_ctn .subtitle, .glance_ctn .label { color: #9a9a9a !important; }
+.game_purchase_action_bg { background: var(--mc-deep) !important; border-radius: 6px !important; }
+.game_area_description h2, .game_area_sys_req h2, .block_header, .game_area_comingsoon h1, .user_reviews_header { text-transform: none !important; letter-spacing: 0 !important; background-image: none !important; color: #f3f3f3 !important; }
+
+/* Buttons and prices */
+.btnv6_blue_hoverfade > span, .btnv6_blue_hoverfade, .btn_blue_steamui, .btnv6_white_transparent > span { background: var(--mc-raised) !important; color: #f3f3f3 !important; border-radius: 4px !important; }
+.btnv6_blue_hoverfade:hover > span { background: var(--mc-raised-hi) !important; }
+.btn_green_steamui, .btn_green_steamui > span { background: var(--mc-accent) !important; color: #fff !important; border-radius: 4px !important; }
+.btn_green_steamui:hover > span { background: var(--mc-accent-hi) !important; }
+/* Smaller blue leftovers */
+.game_area_details_specs_ctn .label, .game_area_details_specs_ctn .icon { background: var(--mc-raised) !important; color: #e0e0e0 !important; }
+.game_area_details_specs_ctn .icon { background: transparent !important; }
+.btnv6_blue_blue_innerfade, .btnv6_blue_blue_innerfade > span { background: var(--mc-raised) !important; color: #f3f3f3 !important; border-radius: 4px !important; }
+.btnv6_blue_blue_innerfade:hover > span { background: var(--mc-raised-hi) !important; }
+.discount_block { background: transparent !important; }
+.discount_prices { background: var(--mc-deep) !important; border-radius: 4px !important; }
+.discount_pct, .bundle_base_discount { background: var(--mc-accent) !important; color: #fff !important; border-radius: 4px 0 0 4px !important; }
+.discount_final_price { color: #f3f3f3 !important; }
+
+::-webkit-scrollbar { width: 12px; background: var(--mc-page); }
+::-webkit-scrollbar-thumb { background: #6b6b6b; border: 3px solid var(--mc-page); border-radius: 8px; }
+.game_area_play_stats { background: var(--mc-card) !important; border-radius: 8px !important; }
+.game_page_background_ctn, .game_background_lighten { background-image: none !important; }
+.btnv6_lightblue_blue { background: var(--mc-raised) !important; border-color: transparent !important; border-radius: 4px !important; }
+.btnv6_lightblue_blue > span { background: transparent !important; color: #f3f3f3 !important; }
+.btnv6_lightblue_blue:hover { background: var(--mc-raised-hi) !important; }
+.queue_menu_arrow { background: var(--mc-raised) !important; }

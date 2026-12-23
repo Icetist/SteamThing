@@ -1,0 +1,27 @@
+:root {
+  --mc-chrome: #0e0e0e; /* title bar, side rail */
+  --mc-side: #161616; /* game list */
+  --mc-page: #000000;
+  --mc-card: #1c1c1c;
+  --mc-field: #232323;
+  --mc-raised: #2a2a2a; /* dropdowns, icon buttons */
+  --mc-raised-hi: #363636;
+  --mc-selected: #2f2f2f;
+  --mc-deep: #080808; /* selected row, insets */
+  --mc-head: #0a0a0a; /* friends and chat headers */
+  --mc-win: #101010; /* friends and chat windows */
+  --mc-pop: #1c1c1f; --mc-dim: .66; --mc-rest: #000000; /* the window when no game is lit */ --mc-edge: #303030; /* menu outlines */
+  --mc-line: #ffffff14;
+  --mc-hover: #ffffff12;
+  --mc-text: #f3f3f3;
+  --mc-text-2: #b4b4b4;
+  --mc-text-3: #828282;
+  --mc-accent: #0078d4;
+  --mc-accent-hi: #1a8ae0;
+  --mc-accent-text: #60cdff;
+  --mc-star: #67b4ff;
+  --mc-r: 12px;
+  --mc-font: "Segoe UI Variable Text", "Segoe UI", "Motiva Sans", sans-serif;
+  --mc-top: 48px;
+  --mc-rail: 60px;
+}

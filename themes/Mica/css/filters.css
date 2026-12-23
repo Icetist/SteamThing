@@ -1,0 +1,10 @@
+/* Library filters */
+.appfilterpane_Container { padding: 18px 24px 20px !important; font-family: var(--mc-font) !important; }
+.appfilterpane_Container .DialogHeader { font-size: 18px !important; font-weight: 600 !important; line-height: 24px !important; margin-bottom: 10px !important; }
+.appfilterpane_Container .appfilterpane_FilterBucket .appfilterpane_FilterBucketLabel { text-transform: none !important; color: var(--mc-text-3) !important; font-size: 12px !important; font-weight: 600 !important; }
+.appfilterpane_Container .appfilterpane_FilterBucket .appfilterpane_FilterBucketBoxes .appfilterpane_Row .appfilterpane_Checkbox { color: var(--mc-text) !important; padding-block: 3px !important; }
+.appfilterpane_Container .appfilterpane_FilterBucket .appfilterpane_FilterBucketBoxes .appfilterpane_Row .appfilterpane_Checkbox .DialogCheckbox { box-sizing: border-box; border: 1px solid #ffffff59 !important; border-radius: 5px !important; background: #ffffff0a !important; transition: background .15s ease; }
+.appfilterpane_Container .appfilterpane_FilterBucket .appfilterpane_FilterBucketBoxes .appfilterpane_Row .appfilterpane_Checkbox:hover .DialogCheckbox { background: #ffffff24 !important; }
+.appfilterpane_Container .appfilterpane_FilterBucket .appfilterpane_FilterBucketBoxes .appfilterpane_Row .appfilterpane_Checkbox .DialogCheckbox.Active { border-color: var(--mc-accent) !important; background: var(--mc-accent) !important; }
+.appfilterpane_Container .appfilterpane_FilterBucket .DialogInput_Wrapper .DialogTextInputBase { height: 32px; box-sizing: border-box; padding: 0 12px !important; border: 0 !important; border-radius: 16px !important; background: #ffffff12 !important; font-size: 13px !important; }
+.appfilterpane_Container .appfilterpane_FilterBucket.appfilterpane_SearchResultsBox .appfilterpane_FilterBucketBoxes { border: 1px solid #ffffff1a !important; border-radius: 10px !important; background: #252528 !important; box-shadow: 0 12px 28px #000a !important; }

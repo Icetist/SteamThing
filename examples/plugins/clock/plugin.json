@@ -1,0 +1,8 @@
+{
+  "name": "Clock",
+  "version": "1.0.0",
+  "author": "SteamThing",
+  "description": "Shows the time in the corner of the main window.",
+  "scripts": [{ "match": ["^Steam$"], "src": "clock.js" }],
+  "permissions": { "http": [] }
+}

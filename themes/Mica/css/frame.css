@@ -1,0 +1,87 @@
+/* Window frame. Layout that needs the side rail only applies once rail.js has added it. */
+html body, html body * { font-family: var(--mc-font); }
+html body { background: var(--mc-chrome) !important; color: var(--mc-text); }
+
+.steamdesktop_Wrapper, .steamdesktop_OuterFrame, .steamdesktop_TopBar { background: var(--mc-chrome) !important; }
+.steamdesktop_Wrapper { border-color: #000 !important; }
+.steamdesktop_TopBar { box-shadow: none !important; }
+.steamdesktop_FocusBar { display: none !important; }
+.steamdesktop_TitleBar { height: var(--mc-top) !important; align-items: center; }
+.steamdesktop_TitleBar .steamdesktop_RootMenuBar { margin-top: 0 !important; }
+.steamdesktop_TitleBar .steamdesktop_WindowControls { flex: 0 0 144px !important; height: 100%; }
+
+.rootmenu_RootMenuBar { gap: 10px !important; }
+.rootmenu_RootMenuButton { color: var(--mc-text) !important; font-size: 13px !important; padding: 5px 7px !important; height: auto !important; border-radius: 4px; }
+.rootmenu_RootMenuButton:hover:not(.rootmenu_Disabled) { background: var(--mc-hover) !important; }
+
+.titlebarcontrols_TitleBarControls { margin: 0 8px 0 0 !important; gap: 8px !important; }
+.titlebarcontrols_NotificationsButton, .titlebarcontrols_AnnouncementsButton, .titlebarcontrols_SoundtrackControls,
+.titlebarcontrols_ParentalToggleButton, .titlebarcontrols_KioskModeToggleButton {
+  background: transparent !important; border-radius: 4px !important; padding: 0 8px !important; min-width: 0 !important;
+}
+.titlebarcontrols_NotificationsButton .titlebarcontrols_Icon, .titlebarcontrols_AnnouncementsButton .titlebarcontrols_Icon,
+.titlebarcontrols_SoundtrackControls .titlebarcontrols_Icon { color: var(--mc-text) !important; width: 17px !important; height: 17px !important; }
+.titlebarcontrols_NotificationsButton.titlebarcontrols_HasNew .titlebarcontrols_Icon,
+.titlebarcontrols_AnnouncementsButton.titlebarcontrols_Active .titlebarcontrols_Icon { color: var(--mc-accent-text) !important; }
+.titlebarcontrols_TitleBarControls > * > :hover, .titlebarcontrols_NotificationsButton:hover, .titlebarcontrols_AnnouncementsButton:hover { background: var(--mc-hover) !important; }
+.titlebarcontrols_GamepadUIToggle { color: var(--mc-text-2) !important; border-radius: 4px; }
+/* Only the round picture; name and balance stay in the menu it opens. */
+.titlebarcontrols_AccountMenu { background: transparent !important; font-size: 0 !important; padding: 4px !important; margin: 0 !important; width: 34px !important; height: 34px !important; box-sizing: border-box; max-height: none !important; border-radius: 50% !important; }
+.titlebarcontrols_AccountMenu .titlebarcontrols_Chevron, .titlebarcontrols_AccountMenu .titlebarcontrols_WalletBalance { display: none !important; }
+.titlebarcontrols_AccountMenu img { border-radius: 50% !important; width: 26px !important; height: 26px !important; }
+.titlebarcontrols_AccountMenu > :first-child { width: 26px !important; height: 26px !important; }
+
+.title-bar-actions { max-height: none !important; height: 100% !important; margin: 0 !important; }
+.steamdesktop_WindowControls .title-area, .steamdesktop_WindowControls .title-area-highlight { height: 100% !important; }
+.title-area-icon { width: 48px !important; height: 100% !important; min-height: 32px; color: var(--mc-text) !important; }
+.title-area-icon-inner { width: auto !important; height: auto !important; display: grid; place-items: center; }
+.title-area-icon svg { width: 12px !important; height: 12px !important; }
+.title-area-icon:hover { background: var(--mc-hover) !important; }
+.title-area-icon.closeButton:hover { background: #c42b1c !important; }
+
+html.mica-rail .steamdesktop_SuperNavBar { display: none !important; }
+html.mica-rail .steamdesktop_TitleBar .steamdesktop_RootMenuBar { padding-left: 42px !important; }
+html.mica-rail .steamdesktop_ContentFrame { margin-left: var(--mc-rail) !important; background: var(--mc-page); border-radius: var(--mc-r) 0 0 0; }
+html.mica-rail .bottombar_BottomBarContainer { margin-left: var(--mc-rail) !important; }
+html.mica-rail .steamdesktop_LocalContentContainer .steamdesktop_URLBarReplacement { display: none !important; }
+
+.steamdesktop_BrowserWrapper .steamdesktop_URLBar { background: var(--mc-page) !important; box-shadow: none !important; padding: 4px 8px !important; }
+.steamdesktop_BrowserWrapper .steamdesktop_URLBar .steamdesktop_URLBarText { background: var(--mc-field); }
+.steamdesktop_BrowserWrapper .steamdesktop_URLBar .steamdesktop_URLBarText .steamdesktop_URL { color: var(--mc-text-2) !important; }
+.steamdesktop_InitContainer { background: var(--mc-page) !important; }
+
+.bottombar_BottomBar { background: var(--mc-chrome) !important; box-shadow: none !important; flex-basis: 40px !important; height: 40px; }
+.bottombar_Text, .bottombar_DownloadStatusContent .bottombar_Status, .bottombar_DownloadStatusContent .bottombar_Queue { color: var(--mc-text-2) !important; text-transform: none !important; }
+.bottombar_ProgressBarWrapper .bottombar_StatusLine { color: var(--mc-accent-text) !important; }
+.bottombar_ProgressBarWrapper .bottombar_ProgressBar { --color-progress-bar-foreground: var(--mc-accent) !important; --color-progress-bar-background: #000 !important; }
+
+/* Side rail, built by rail.js */
+#mica-rail { position: fixed; left: 0; top: var(--mc-top); bottom: 0; width: var(--mc-rail); box-sizing: border-box; padding: 6px 4px 10px; display: flex; flex-direction: column; gap: 4px; z-index: 20; -webkit-app-region: no-drag; }
+#mica-rail button, #mica-back { all: unset; box-sizing: border-box; cursor: pointer; color: var(--mc-text); font-family: var(--mc-font); -webkit-app-region: no-drag; }
+#mica-rail button { position: relative; height: 60px; border-radius: var(--mc-r); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; font-size: 11px; color: var(--mc-text-2); }
+#mica-rail svg { width: 21px; height: 21px; fill: none; stroke: var(--mc-text); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+#mica-rail button:hover { background: var(--mc-hover); }
+#mica-rail button[aria-current] { background: var(--mc-selected); }
+#mica-rail button[aria-current] span { display: none; }
+#mica-rail button[aria-current] svg { stroke: var(--mc-accent-text); }
+#mica-rail button[aria-current]::before { content: ""; position: absolute; left: 0; height: 22px; width: 3px; border-radius: 2px; background: var(--mc-accent-text); }
+#mica-rail button:last-child { margin-top: auto; }
+#mica-back { position: fixed; left: 8px; top: calc((var(--mc-top) - 32px) / 2); width: 34px; height: 32px; display: grid; place-items: center; border-radius: 4px; z-index: 21; }
+#mica-back:hover { background: var(--mc-hover); }
+#mica-back svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#mica-rail button:focus-visible, #mica-back:focus-visible { outline: 2px solid var(--mc-text); outline-offset: -2px; }
+.title-area-highlight { background: transparent !important; }
+.updatealert_Alert { background: var(--mc-accent) !important; }
+
+/* Title bar as in the design: menus with small arrows, then only the bell and your picture. */
+.rootmenu_RootMenuButton:not(:has(.rootmenu_SteamButton)) { display: flex; align-items: center; gap: 5px; }
+.rootmenu_RootMenuButton:not(:has(.rootmenu_SteamButton))::after { content: ""; width: 7px; height: 7px; background: var(--mc-text-3); mask: url(../icons/down.svg) center / contain no-repeat; }
+.titlebarcontrols_TitleBarControls > :has(.titlebarcontrols_AnnouncementsButton), .titlebarcontrols_TitleBarControls > :has(.titlebarcontrols_GamepadUIToggle) { display: none !important; }
+/* The bottom bar only appears while something downloads; its buttons are also in the menus and the rail. */
+html.mica-rail .bottombar_BottomBarContainer:not(:has(.bottombar_ProgressBarWrapper)) { display: none !important; }
+#mica-rail button[data-page="library"] svg { stroke-width: 3.2; stroke-linecap: butt; }
+.titlebarcontrols_AccountMenu .avatarHolder { overflow: visible !important; position: relative; }
+.titlebarcontrols_AccountMenu .avatarHolder .avatar { border: 0 !important; }
+.titlebarcontrols_AccountMenu .avatarStatus { display: block !important; position: absolute !important; inset: auto -2px -2px auto !important; width: 8px !important; height: 8px !important; min-width: 0 !important; margin: 0 !important; border-radius: 50% !important; box-shadow: 0 0 0 2px var(--mc-chrome); z-index: 4; background: var(--mc-text-3) !important; }
+.titlebarcontrols_AccountMenu.online .avatarStatus { background: #6dcff6 !important; }
+.titlebarcontrols_AccountMenu.ingame .avatarStatus { background: #8cd61d !important; }

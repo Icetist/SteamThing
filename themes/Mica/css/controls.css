@@ -1,0 +1,36 @@
+/* Menus, dialogs, inputs and scroll bars, in the main window and in pop-ups. */
+.menu_MenuPopup, .contextMenu, .supernav_SuperNavMenu.supernav_MenuPopup, .titlebarcontrols_NotificationsMenu, .visible:has(> div:not(.menu_MenuPopup) > .contextMenuItem) {
+  background: var(--mc-pop) !important; border: 1px solid #ffffff1a !important; border-radius: var(--mc-r) !important; box-shadow: none !important; font-family: var(--mc-font) !important; padding: 5px !important; overflow: hidden;
+}
+/* Steam's own square plate and window frame behind the rounded panel */
+html.contextmenu_ContextMenuPopup, .ContextMenuPopupBody { background: transparent !important; border: 0 !important; }
+.visible:has(> .menu_MenuPopup), .visible > div:not(.menu_MenuPopup):has(> .contextMenuItem) { background: transparent !important; box-shadow: none !important; }
+.menu_MenuItem, .contextMenuItem { color: var(--mc-text) !important; font-family: var(--mc-font) !important; border-radius: 8px !important; text-transform: none !important; }
+.menu_MenuItem:hover, .contextMenuItem:not(.disabled):hover, .titlebarcontrols_NotificationMenuItem:hover { background: var(--mc-hover) !important; color: #fff !important; }
+.menu_MenuItem.menu_Disabled, .contextMenuItem.disabled { color: var(--mc-text-3) !important; }
+.menu_MenuItem.menu_Separator, .contextmenu_ContextMenuSeparator, .contextmenu_ContextMenuHRSeparator { height: 1px !important; margin: 5px 10px !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: #ffffff17 !important; }
+
+.titlebarcontrols_AllNotificationsTitle { font-size: 16px !important; font-weight: 600 !important; }
+.titlebarcontrols_AllNotificationsButton { background: #ffffff14 !important; color: var(--mc-text) !important; border-radius: 15px !important; padding: 5px 14px !important; font-size: 12px !important; font-weight: 600 !important; }
+.titlebarcontrols_AllNotificationsButton:hover { background: #ffffff26 !important; }
+.titlebarcontrols_EmptyNotificationsTitle { color: var(--mc-text) !important; font-weight: 600; }
+.titlebarcontrols_EmptyNotificationsBody { color: var(--mc-text-3) !important; line-height: 1.5; }
+.titlebarcontrols_NotificationMenuItem { border-radius: 8px !important; }
+
+.ModalDialogContent, .ModalDialogBody, .DialogContent, .DialogContent_InnerWidth { background: var(--mc-win) !important; }
+.ModalDialogBody, .DialogContent { font-family: var(--mc-font) !important; }
+.DialogHeader, .DialogBodyText, .DialogLabel { font-family: var(--mc-font) !important; text-transform: none !important; }
+.DialogBodyText { color: var(--mc-text-2) !important; }
+.DialogButton { border-radius: 16px !important; font-family: var(--mc-font) !important; }
+.DialogButton.Secondary, .DialogDropDown { background: var(--mc-raised) !important; color: var(--mc-text) !important; box-shadow: none !important; }
+.DialogDropDown { border-radius: 8px !important; }
+.DialogButton.Secondary:hover:not(.Disabled), .DialogDropDown:hover:not(.Disabled) { background: var(--mc-raised-hi) !important; }
+.DialogButton.Primary { background: var(--mc-accent) !important; color: #fff !important; }
+.DialogButton.Primary:hover:not(.Disabled) { background: var(--mc-accent-hi) !important; }
+.DialogTextInputBase:not(textarea.DialogTextInputBase), .DialogInput { background-color: var(--mc-field); border: 1px solid var(--mc-line) !important; border-radius: 8px !important; color: var(--mc-text) !important; box-shadow: none !important; }
+.DialogInput:focus { border-bottom-color: var(--mc-accent-text) !important; }
+.pagedsettings_PagedSettingsDialog .pagedsettings_PageListSeparator { background: var(--mc-line) !important; }
+
+::-webkit-scrollbar { background: transparent !important; }
+::-webkit-scrollbar-thumb { background-color: #8f8f8f !important; border: 3px solid transparent !important; background-clip: padding-box !important; border-radius: 8px !important; }
+::-webkit-scrollbar-thumb:hover { background-color: #b5b5b5 !important; }

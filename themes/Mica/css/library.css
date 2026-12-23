@@ -1,0 +1,127 @@
+/* Game list */
+.library_LeftListSizableContainer, .gamelistbar_Container { background: var(--mc-side) !important; }
+.library_LibraryWindowDivider { background: transparent !important; width: 6px !important; min-width: 6px !important; margin-left: -4px; }
+.library_TopGradient { display: none !important; }
+.library_AppDetailsTransitionGroup, .library_MainPanel { background: var(--mc-page) !important; }
+.library_AppDetailsMain { border-top: none !important; }
+
+.gamelistbar_GameListHomeAndSearch { background: transparent !important; box-shadow: none !important; height: 38px !important; padding: 6px 10px 0 !important; gap: 4px; }
+.gamelistbar_HomeBox { flex: none !important; }
+.gamelistbar_GameListHomeAndSearch .gamelisthome_Bar { background: transparent !important; border: 0 !important; width: 32px; height: 32px !important; flex: none !important; border-radius: 4px !important; justify-content: center; align-items: center; margin: 0 !important; }
+.gamelistbar_GameListHomeAndSearch .gamelisthome_Bar:hover { background: var(--mc-hover) !important; }
+/* Home becomes an icon; the wording stays for screen readers. */
+.gamelistbar_HomeBox .gamelisthome_Bar .gamelisthome_Icon { display: none !important; }
+.gamelistbar_HomeBox .gamelisthome_Bar .gamelisthome_Label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0 !important; }
+.gamelistbar_HomeBox .gamelisthome_Bar::before { content: ""; width: 20px; height: 20px; background: var(--mc-text); mask: url(../icons/home.svg) center / contain no-repeat; }
+.gamelisthome_CollectionIcon { background: transparent !important; grid-template: 7px 7px / 7px 7px !important; gap: 3px !important; place-content: center; padding: 0 !important; }
+.gamelisthome_CollectionIcon .gamelisthome_CollectionIconBox { background: transparent !important; box-shadow: inset 0 0 0 1.4px var(--mc-text) !important; border-radius: 1.5px; }
+
+.gamelistdropdown_SearchBar .gamelistdropdown_MenuHeader { background: transparent !important; border-radius: 4px !important; color: var(--mc-text) !important; }
+.gamelistdropdown_SearchBar .gamelistdropdown_MenuHeader:hover { background: var(--mc-hover) !important; }
+.gamelistdropdown_ViewFiltersBar svg { color: var(--mc-text-2) !important; }
+.gamelistdropdown_ViewFiltersBar > * > * { background: transparent !important; border-radius: 4px !important; }
+.gamelistdropdown_ViewFiltersBar > * > :hover { background: var(--mc-hover) !important; }
+.gamelistdropdown_DropDown { background: var(--mc-pop) !important; border: 1px solid var(--mc-line) !important; border-radius: var(--mc-r) !important; }
+
+.gamelistsectionheader_Container { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+.gamelistsectionheader_Container.gamelistsectionheader_HoverOverlay { background: var(--mc-hover) !important; border-radius: 4px !important; }
+.gamelistsectionheader_Container.gamelistsectionheader_Selected { background: var(--mc-deep) !important; border-radius: 4px !important; }
+.gamelistsectionheader_SectionHeaderContent { color: var(--mc-text) !important; align-items: center; }
+.gamelistsectionheader_SectionName { text-transform: none !important; letter-spacing: .3px !important; font-size: 13px !important; font-weight: 600; height: 18px !important; line-height: 18px; }
+.gamelistsectionheader_SectionCount { color: var(--mc-text-3) !important; height: auto !important; margin-bottom: 0 !important; }
+.gamelistsectionheader_SectionRule { height: 1px !important; background: #fff !important; border: 0 !important; opacity: .08 !important; margin-right: 8px; }
+
+.gamelistentry_Container { border: 0 !important; box-shadow: none !important; font-size: 13px !important; }
+.gamelistentry_Container.gamelistentry_HoverOverlay { background: var(--mc-hover) !important; border-radius: 4px !important; }
+.gamelistentry_Container.gamelistentry_Selected, .gamelistentry_Container.gamelistentry_HasContextMenuOpen { background: var(--mc-deep) !important; border-radius: 0 !important; }
+.gamelistentry_Container.gamelistentry_Installed { color: var(--mc-text) !important; }
+.gamelistentry_Container.gamelistentry_Uninstalled { color: var(--mc-text-3) !important; }
+.gamelistentry_Container.gamelistentry_Running { color: #a6d95b !important; }
+.gamelistentry_GameIcon { border-radius: 3px !important; }
+.gamelistentry_FriendIsPlaying { color: var(--mc-accent-text) !important; }
+
+/* Search box. It lives in the library, so other pages have no search in the title bar. */
+.gamelistsearchbar_Container { background: var(--mc-field) !important; border-radius: 4px !important; }
+.gamelistsearchbar_Container input { background: transparent !important; color: var(--mc-text) !important; box-shadow: none !important; border: 0 !important; font-size: 13px !important; }
+.gamelistsearchbar_Container > :first-child, .gamelistsearchbar_Container .DialogInput_Wrapper { flex: 1; min-width: 0; margin: 0 !important; background: transparent !important; border: 0 !important; box-shadow: none !important; }
+.gamelistsearchbar_Container input { width: 100% !important; height: 30px !important; margin: 0 !important; padding: 0 12px !important; box-sizing: border-box; font-style: normal !important; }
+.gamelistsearchbar_Container input::placeholder { color: var(--mc-text-2) !important; font-style: normal !important; }
+.gamelistsearchbar_Container:focus-within { box-shadow: inset 0 -2px var(--mc-accent-text) !important; }
+.gamelistsearchbar_AdvancedSearchContainer { background: transparent !important; border: 0 !important; }
+.gamelistsearchbar_AdvancedSearchButton { background: transparent !important; }
+.gamelistsearchbar_AdvancedSearchPaneContainer::before { display: none !important; }
+.gamelistsearchbar_AdvancedSearchPane { background: var(--mc-pop) !important; border: 1px solid var(--mc-line) !important; border-radius: var(--mc-r) !important; box-shadow: 0 12px 32px #0008 !important; }
+@media (min-width: 1100px) {
+  html.mica-rail .gamelistsearchbar_Container { position: fixed !important; z-index: 30; margin: 0 !important; top: calc((var(--mc-top) - 32px) / 2); left: calc(50% - min(245px, 17vw)); width: min(490px, 34vw); height: 32px; align-items: center; box-sizing: border-box; -webkit-app-region: no-drag; }
+  /* Steam opens the filters to the right of their button, which is off the screen from up here. Hang them under the middle of the search box. */
+  html.mica-rail .gamelistsearchbar_Container .gamelistsearchbar_AdvancedSearchContainer { position: static !important; }
+  html.mica-rail .gamelistsearchbar_Container .gamelistsearchbar_AdvancedSearchPane { inset: 42px auto auto 50% !important; width: max-content !important; max-width: calc(100vw - 32px); max-height: calc(100vh - 70px) !important; overflow: auto !important; box-sizing: border-box; transform: translate(-50%, -6px) !important; visibility: hidden; transition: transform .2s cubic-bezier(.2,.8,.2,1), opacity .16s ease, visibility .16s !important; }
+  html.mica-rail .gamelistsearchbar_Container .gamelistsearchbar_Visible .gamelistsearchbar_AdvancedSearchPane { transform: translate(-50%, 0) !important; visibility: visible; }
+}
+
+/* Home */
+.libraryhome_Container, .libraryhome_LibraryHome { background: var(--mc-page) !important; }
+.libraryhome_InnerContainer { color: var(--mc-text); }
+.libraryhome_UpdatesContainer { background: var(--mc-card) !important; border-radius: var(--mc-r); margin: 12px 18px 0; width: auto !important; }
+.libraryhome_UpdatesContainer .libraryhome_Name { font-size: 16px !important; color: var(--mc-text) !important; text-transform: none !important; letter-spacing: 0 !important; }
+.libraryhome_LibraryHomeSection .libraryhome_Rule { background: transparent !important; }
+.libraryhome_LibraryHome { background: var(--mc-card) !important; border-radius: var(--mc-r); margin: 12px 18px; padding-inline: 6px !important; }
+.libraryhomenewupdates_PartnerEventRowCapsule img { border-radius: 4px; }
+.libraryhomenewupdates_GameIcon { border-radius: 50% !important; }
+.libraryhomenewupdates_EventTime { color: var(--mc-text-3) !important; font-weight: 400 !important; }
+/* The row holding a game's icon and name becomes a pill. */
+.libraryhomenewupdates_PartnerEventRowCapsule :has(> .libraryhomenewupdates_GameIcon) { background: var(--mc-raised); border: 1px solid var(--mc-raised-hi); border-radius: 14px; padding: 2px 10px 2px 3px; width: fit-content; max-width: 100%; height: 24px; box-sizing: border-box; align-items: center; color: var(--mc-text-2); }
+.libraryhomenewupdates_ScrollLeft, .libraryhomenewupdates_ScrollRight { background: transparent !important; }
+
+.libraryhomeshowcases_ShowcaseHeader { gap: 10px; }
+.libraryhomeshowcases_ShowcaseHeader .libraryhomeshowcases_CollectionDropDownContainer { margin-inline-start: 0 !important; }
+.libraryhomeshowcases_ShowcaseHeader .DialogDropDown { background: var(--mc-raised) !important; border: 1px solid #ffffff0d !important; border-radius: 4px !important; height: 34px !important; min-height: 34px; box-sizing: border-box; padding: 0 12px !important; display: flex; align-items: center; }
+.libraryhomeshowcases_ShowcaseHeader .DialogDropDown:hover { background: var(--mc-raised-hi) !important; }
+.libraryhomeshowcases_CollectionDropDown { align-items: center !important; margin: 0 !important; }
+.libraryhomeshowcases_CollectionDropDown .libraryhomeshowcases_DropDownLabel { color: var(--mc-text) !important; font-weight: 400 !important; font-size: 15px; }
+.libraryhomeshowcases_CollectionDropDown .libraryhomeshowcases_CountDisplay, .libraryhomeshowcases_ShowcaseHeader .libraryhomeshowcases_Count { color: var(--mc-text-3) !important; }
+.libraryhomeshowcases_ShowcaseHeader .libraryhomeshowcases_SortingDropDown { margin-inline-start: 0 !important; font-size: 13px !important; }
+.libraryhomeshowcases_ShowcaseHeader .libraryhomeshowcases_Rule { height: 1px !important; background: var(--mc-line) !important; }
+.libraryhomeshowcases_ShowcaseHeader .libraryhomeshowcases_Collapser { background: var(--mc-raised) !important; }
+.libraryhomeshowcases_AddShowcaseRow { color: var(--mc-text-2) !important; letter-spacing: 0 !important; font-weight: 400 !important; }
+.libraryassetimage_Container { border-radius: 5px; overflow: hidden; }
+
+/* Collections, downloads */
+.allcollections_ScrollContainer { background: var(--mc-page) !important; }
+.allcollections_Collection { background: var(--mc-card) !important; border-color: var(--mc-line) !important; border-radius: var(--mc-r) !important; }
+.allcollections_Collection:hover { border-color: #ffffff38 !important; }
+.downloads_DownloadsPage { background: var(--mc-page) !important; }
+.downloads_SectionDivider { background: var(--mc-line) !important; }
+.downloads_SectionJumpBar { background: var(--mc-card) !important; }
+.downloads_SectionItemWrapper { border-radius: var(--mc-r); }
+
+/* Game list header: one row of icons. The list filter becomes an icon beside Home and Collections. */
+.gamelistbar_Container { position: relative; }
+.gamelistbar_Container > :has(> .gamelistdropdown_SearchBar) { position: absolute !important; top: 6px; left: 84px; right: 8px; height: 32px !important; padding: 0 !important; margin: 0 !important; display: flex; align-items: center; z-index: 3; }
+.gamelistdropdown_SearchBar { flex: none !important; width: 32px !important; }
+.gamelistdropdown_SearchBar .gamelistdropdown_MenuHeader { width: 32px !important; height: 32px !important; padding: 0 !important; display: grid !important; place-items: center; }
+.gamelistdropdown_MenuHeader::before { content: ""; width: 19px; height: 19px; background: var(--mc-text); mask: url(../icons/list.svg) center / contain no-repeat; }
+.gamelistdropdown_MenuHeader .gamelistdropdown_ViewName { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.gamelistdropdown_MenuHeader .gamelistdropdown_Arrow { display: none !important; }
+.gamelistdropdown_ViewFiltersBar { margin-left: auto !important; }
+
+/* Section titles start at the edge; the open/closed arrow sits on the right. */
+.gamelistsectionheader_Container { position: relative; }
+.gamelistsectionheader_Container > .collapseicon_Container { position: absolute !important; right: 8px; top: 50%; width: 12px !important; height: 12px !important; margin: -6px 0 0 !important; background: var(--mc-text-2); mask: url(../icons/down.svg) center / contain no-repeat; transform: rotate(180deg); }
+.gamelistsectionheader_Container > .collapseicon_Container.collapseicon_Collapsed { transform: none; }
+.gamelistsectionheader_Container > .collapseicon_Container svg { display: none !important; }
+.gamelistsectionheader_SectionHeaderContent { padding: 0 28px 0 12px !important; box-sizing: border-box; width: 100% !important; }
+.gamelistsectionheader_SectionName { letter-spacing: .6px !important; }
+
+.gamelistsearchbar_Container { display: flex !important; align-items: center; }
+.gamelistsearchbar_Container::before { content: ""; flex: none; width: 16px; height: 16px; margin-left: 13px; background: var(--mc-text-2); mask: url(../icons/search.svg) center / contain no-repeat; }
+
+.libraryhomenewupdates_EventTime { display: none !important; }
+.libraryhome_UpdatesContainer .pageablecontainer_Name { font-size: 16px !important; font-weight: 500 !important; margin-bottom: 8px; }
+.appgrid_SortingDropDownLabel { display: none !important; }
+.libraryhomeshowcases_SortingDropDown .DialogDropDown::before { content: ""; flex: none; width: 15px; height: 15px; margin-right: 9px; background: var(--mc-text-2); mask: url(../icons/sort.svg) center / contain no-repeat; }
+.libraryhomeshowcases_SortingDropDown .DialogDropDown_CurrentDisplay, .libraryhomeshowcases_SortingDropDown .DialogDropDown_Arrow { background: transparent !important; }
+.gamelistsearchbar_Container .DialogInput.DialogInput { border: 0 !important; background: transparent !important; }
+.libraryhomenewupdates_PartnerEventRowCapsule :has(> .libraryhomenewupdates_GameIcon) { margin-top: 12px; }
+.libraryhomenewupdates_PartnerEventRowCapsule_TextCtn { margin-top: 6px; }
+.gamelistdropdown_DropDown.gamelistdropdown_DropDown { width: 240px !important; max-width: none !important; box-sizing: border-box; box-shadow: 0 12px 32px #000a !important; }

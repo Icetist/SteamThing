@@ -1,0 +1,3 @@
+:root { --mc-rail: 76px; }
+#mica-rail button { height: 60px !important; width: 100% !important; }
+#mica-rail button:not([aria-current]) span { display: block !important; }

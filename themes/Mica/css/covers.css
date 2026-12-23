@@ -1,0 +1,44 @@
+/* Game covers. Steam tilts the picture, moves the badge and fades filters on separate clocks, which looks like shaking.
+   Here only the cover grows. The badge is not part of it and never moves, so its text stays sharp. */
+.appportrait_Draggable { --mc-grow: scale(1); --mc-ease: .32s cubic-bezier(.22,.9,.25,1); perspective: none !important; }
+.appportrait_Draggable:hover { --mc-grow: scale(1.05); z-index: 2; }
+.appportrait_Draggable .appportrait_LibraryItemBox { position: relative; border: 0 !important; border-radius: 10px !important; box-shadow: none !important; filter: none !important; transform: var(--mc-grow) !important; transform-style: flat !important; transition: transform var(--mc-ease) !important; }
+.appportrait_LibraryItemBox .libraryassetimage_Container { border-radius: 10px !important; overflow: hidden; }
+/* Steam clips whatever a cover draws outside itself, so shadow and ring are two layers behind it that only fade. */
+.appportrait_Draggable::before, .appportrait_Draggable::after { content: ""; position: absolute; inset: 0; border-radius: 10px; pointer-events: none; transform: var(--mc-grow); transition: transform var(--mc-ease), opacity .24s ease; }
+.appportrait_Draggable::before { box-shadow: 0 4px 12px #0006; }
+.appportrait_Draggable::after { z-index: -1; box-shadow: 0 0 0 2px var(--mc-accent-text), 0 18px 38px 2px #000c; opacity: 0; }
+.appportrait_Draggable:hover::after { opacity: 1; }
+.appportrait_Draggable { isolation: isolate; }
+.appportrait_LibraryItemBoxShine { display: none !important; }
+
+.appportrait_LibraryItemBox ~ .appportrait_LibraryItemBoxSubscript { position: absolute !important; inset: auto auto 8px 50% !important; z-index: 13 !important; box-sizing: border-box; width: max-content !important; max-width: calc(100% - 16px); height: auto !important; margin: 0 !important; padding: 2px 9px !important; border-radius: 10px !important; background: #0f0f11d9 !important; font-family: var(--mc-font) !important; font-size: 11px !important; font-weight: 600 !important; line-height: 16px !important; white-space: nowrap; transform: translateX(-50%) !important; transition: none !important; }
+.appportrait_LibraryItemBoxSubscript, .appportrait_LibraryItemBoxSubscript * { color: #fff !important; }
+.appportrait_LibraryItemBoxSubscript:is(.appportrait_MCGreen, .appportrait_SteamReviewPositive), .appportrait_LibraryItemBoxSubscript:is(.appportrait_MCGreen, .appportrait_SteamReviewPositive) * { color: #7fe0a3 !important; }
+.appportrait_LibraryItemBoxSubscript:is(.appportrait_MCOrange, .appportrait_SteamReviewMixed), .appportrait_LibraryItemBoxSubscript:is(.appportrait_MCOrange, .appportrait_SteamReviewMixed) * { color: #ffcf6b !important; }
+.appportrait_LibraryItemBoxSubscript:is(.appportrait_MCRed, .appportrait_SteamReviewNegative), .appportrait_LibraryItemBoxSubscript:is(.appportrait_MCRed, .appportrait_SteamReviewNegative) * { color: #ff9a92 !important; }
+
+/* Card beside the cover. Its outer margin keeps it off the cover on either side. */
+.hoverposition_HoverPosition { transition: opacity .16s ease !important; }
+.appportraithover_AppPortraitHover { width: 248px !important; margin: 0 14px !important; background: var(--mc-pop) !important; border-radius: 14px !important; overflow: hidden; box-shadow: inset 0 0 0 1px #ffffff1a, 0 16px 36px #000a !important; font-family: var(--mc-font) !important; animation: mc-card .24s cubic-bezier(.2,.8,.2,1); }
+@keyframes mc-card { from { opacity: 0; transform: translateY(6px) scale(.98); } }
+.appportraithover_CapsuleBackgroundContainer { display: none !important; }
+.appportraithover_Content { padding-bottom: 6px; }
+.appportraithover_ScreenshotCrossfade { order: -1; height: 140px !important; background: #0004 !important; mask-image: none !important; }
+.appportraithover_FadeInEnter { transform: none !important; }
+/* Without screenshots Steam shows the wide cover, which is flatter */
+.appportraithover_ScreenshotCrossfade:has(.appportraithover_NoScreenshotFallbackWrapper) { height: 116px !important; }
+.appportraithover_ScreenshotFade { display: none !important; }
+.appportraithover_Content > * { align-self: stretch !important; }
+.appportraithover_AppTitleContainer { padding: 11px 14px 2px !important; }
+.appportraithover_AppTitle { margin: 0 !important; font-size: 15px !important; font-weight: 600; line-height: 20px; text-shadow: none !important; color: #fff !important; }
+.appportraithover_PlaytimeDetails, .appportraithover_AppStatus { width: 100% !important; margin: 0 !important; padding: 4px 14px 6px !important; font-size: 12px !important; font-weight: 400 !important; line-height: 18px !important; letter-spacing: 0 !important; color: var(--mc-text-2) !important; }
+.appportraithover_PlaytimeDetails .appportraithover_Header { margin: 0 !important; text-transform: none !important; color: var(--mc-text-3) !important; }
+.appportraithover_FriendsContainer { padding: 8px 14px !important; background: #ffffff0a !important; }
+.appportraithover_FriendsLabel { text-transform: none !important; font-size: 12px !important; font-weight: 400 !important; }
+.appportraithover_FriendsCircle { box-shadow: none !important; }
+.appportraithover_GameUpdatedContainer { padding: 0 14px 6px !important; font-weight: 400 !important; }
+.appportraithover_GameUpdatedCircle { box-shadow: none !important; background: var(--mc-accent-text) !important; }
+.appportraithover_DownloadStatus { width: calc(100% - 28px) !important; border-radius: 10px !important; background: #ffffff0f !important; }
+
+@media (prefers-reduced-motion: reduce) { .appportrait_Draggable, .appportrait_Draggable *, .appportrait_Draggable::before, .appportrait_Draggable::after, .appportraithover_AppPortraitHover { transition: none !important; animation: none !important; } .appportrait_Draggable:hover { --mc-grow: scale(1); } }

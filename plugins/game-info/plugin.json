@@ -1,0 +1,8 @@
+{
+  "name": "Game Info",
+  "version": "1.0.0",
+  "author": "SteamThing",
+  "description": "Shows review score, Metacritic score and install size on game pages, with links to HowLongToBeat, PCGamingWiki and SteamDB.",
+  "scripts": [{ "match": ["^Steam$", "^Steam Big Picture Mode$"], "src": "main.js", "world": "main" }],
+  "settings": [{ "name": "links", "label": "Links to other sites", "values": ["Yes", "No"], "default": "Yes" }]
+}

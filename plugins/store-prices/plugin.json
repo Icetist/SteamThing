@@ -1,0 +1,8 @@
+{
+  "name": "Store Prices",
+  "version": "1.0.0",
+  "author": "SteamThing",
+  "description": "On store pages: the lowest price ever and the best price now (US dollars, from CheapShark), plus links to SteamDB and PCGamingWiki.",
+  "scripts": [{ "match": ["https://store\\.steampowered\\.com/app/.*"], "src": "main.js" }],
+  "permissions": { "http": ["www.cheapshark.com"] }
+}

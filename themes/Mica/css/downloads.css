@@ -1,0 +1,53 @@
+/* Downloads. The running download sits in a see-through card over the glow; what waits below is a plain list. */
+.downloads_DownloadsPage, .downloads_ItemListWrapper { background: transparent !important; }
+.downloads_DownloadsPage > :has(> .downloads_Section) { margin: 18px 18px 6px !important; box-sizing: border-box; width: auto !important; position: relative; flex-shrink: 0; border-radius: 14px !important; overflow: hidden; background: #00000059 !important; box-shadow: inset 0 0 0 1px #ffffff12; }
+.downloads_Section.downloads_Active, .downloads_Section.downloads_Active.downloads_Empty { margin-top: 0 !important; padding-bottom: 0 !important; background: transparent !important; }
+.downloads_Section.downloads_Active .downloads_EmptyTransfers > * { background: transparent !important; }
+.downloads_SectionItem.downloads_Active { background: transparent !important; }
+
+/* Game art fades to dark instead of Steam's blue wash */
+.downloadgraph_HeroAndLogo.downloadgraph_Empty { display: none !important; }
+.downloadgraph_HeroAndLogo .downloadgraph_HeroContainer .downloadgraph_HeroGradient { mix-blend-mode: normal !important; background: linear-gradient(90deg, #0000 15%, #000000b3 90%) !important; }
+.downloadgraph_DownloadGraph .downloadgraph_Gradient { display: none !important; }
+.downloadgraph_DownloadGraph .downloadgraph_GraphBarDownload, .downloadgraph_DownloadGraph .downloadgraph_GraphBarWrapper { color: color-mix(in srgb, var(--mc-accent-text) 55%, transparent) !important; }
+.downloadgraph_LegendRow .downloadgraph_Network svg { color: var(--mc-accent-text) !important; }
+
+.downloadgraph_Stat, .downloadgraph_LegendRow .downloadgraph_LegendText, .downloadgraph_LanPeer, .downloads_ProgressDetails, .downloads_AutoUpdateSettings {
+  font-family: var(--mc-font) !important; font-size: 12px !important; font-weight: 400 !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--mc-text-2) !important;
+}
+.downloadgraph_Stat .downloadgraph_Label { text-transform: lowercase; }
+.downloadgraph_Stat .downloadgraph_Label::first-letter { text-transform: uppercase; }
+.downloadgraph_Stat .downloadgraph_Figure { font-family: var(--mc-font) !important; font-size: 14px !important; font-weight: 600 !important; letter-spacing: 0 !important; color: var(--mc-text) !important; }
+.downloadgraph_SettingsButton { top: 14px !important; right: 14px !important; }
+.downloadgraph_Button.downloadgraph_Button.downloadgraph_Button { width: 32px !important; height: 32px !important; min-width: 0 !important; padding: 0 !important; display: grid !important; place-items: center; border-radius: 50% !important; background: #ffffff14 !important; transition: background .18s ease; }
+.downloadgraph_Button.downloadgraph_Button.downloadgraph_Button:hover { background: #ffffff2b !important; }
+.downloadgraph_Button.downloadgraph_Button.downloadgraph_Button svg { width: 16px !important; height: 16px !important; }
+
+/* Section titles */
+.downloads_SectionTitle { padding: 0 30px 0 24px !important; font-family: var(--mc-font) !important; font-size: 18px !important; font-weight: 600 !important; letter-spacing: 0 !important; }
+.downloads_SectionTitle .downloads_Count { font-family: var(--mc-font) !important; font-size: 14px !important; font-weight: 400 !important; letter-spacing: 0 !important; color: var(--mc-text-3) !important; }
+.downloads_SectionTitle .downloads_Rule { visibility: hidden; }
+.downloads_AutoUpdateHours { font-family: var(--mc-font) !important; margin-right: 0 !important; color: var(--mc-text-3) !important; }
+.downloads_EmptyTransfers .downloads_Text { font-family: var(--mc-font) !important; font-size: 14px !important; color: var(--mc-text-3) !important; }
+.downloads_ItemLists .downloads_EmptyTransfers { padding: 0 12px 5px !important; }
+
+/* Rows */
+.downloads_SectionList { margin: 0 18px !important; }
+.downloads_Section.downloads_Active .downloads_SectionList { margin: 0 !important; }
+.downloads_SectionDivider { height: 0 !important; margin: 0 0 6px !important; }
+.downloads_SectionItemWrapper:not(.downloads_Active) { margin-bottom: 8px; border-radius: var(--mc-r) !important; overflow: hidden; }
+.downloads_Section.downloads_Active .downloads_SectionItemWrapper { margin: 0 !important; }
+.downloads_SectionItem:not(.downloads_Active) { border-radius: var(--mc-r) !important; background: #ffffff0a !important; padding-right: 12px !important; }
+.downloads_SectionItem:not(.downloads_Active):hover, .downloads_SectionItem.downloads_Dragging { background: #ffffff17 !important; }
+.downloads_SectionItem .downloads_AppPortrait { border-radius: 6px; overflow: hidden; }
+.downloads_SectionItem .downloads_Name { font-family: var(--mc-font) !important; font-weight: 600 !important; }
+.downloads_Section.downloads_Active .downloads_Name { font-size: 22px !important; }
+.downloads_SectionItem .downloads_Button.downloads_Button.DialogButton.DialogButton:enabled { border-radius: 50% !important; background: #ffffff14 !important; }
+.downloads_SectionItem .downloads_Button.downloads_Button.DialogButton.DialogButton:enabled:hover { background: #ffffff2b !important; }
+.downloads_SectionItem.downloads_Active .downloads_Button.downloads_Button.DialogButton.DialogButton:enabled:not(.downloads_RemoveFromQueue) { background: var(--mc-accent) !important; }
+.downloads_SectionItem.downloads_Active .downloads_Button.downloads_Button.DialogButton.DialogButton:enabled:not(.downloads_RemoveFromQueue):hover { background: var(--mc-accent-hi) !important; }
+.downloads_RemoveAllButton.downloads_RemoveAllButton.DialogButton:enabled { padding: 6px 16px !important; border-radius: 16px !important; background: #ffffff14 !important; font-family: var(--mc-font) !important; font-size: 12px !important; font-weight: 600 !important; }
+.downloads_RemoveAllButton.downloads_RemoveAllButton.DialogButton:enabled:hover { background: #ffffff2b !important; }
+.downloads_SectionJumpBar { font-family: var(--mc-font) !important; letter-spacing: 0 !important; text-transform: none !important; }
+.downloads_SectionItemStatus .downloads_ProgressBar { background: #ffffff1f !important; border-radius: 3px; overflow: hidden; }
+.downloads_SectionItemStatus .downloads_ProgressBar:not(.downloads_NotActive) div { background: var(--mc-accent-text) !important; }

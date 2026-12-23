@@ -1,0 +1,12 @@
+{
+  "name": "SteamGridDB",
+  "version": "1.0.0",
+  "author": "SteamThing",
+  "description": "Adds \"Change artwork\" to the gear menu on game pages. Pick a cover, wide cover, hero or logo and it is applied at once.",
+  "scripts": [{ "match": ["^Steam$", "^Steam Big Picture Mode$"], "src": "main.js", "world": "main" }],
+  "permissions": { "http": ["www.steamgriddb.com", "*.steamgriddb.com"] },
+  "settings": [
+    { "name": "key", "label": "API key", "secret": true, "description": "Free: sign in at steamgriddb.com, then Preferences > API." },
+    { "name": "animated", "label": "Animated artwork", "values": ["No", "Yes"], "default": "No" }
+  ]
+}

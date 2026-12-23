@@ -1,0 +1,14 @@
+{
+  "name": "Trailers and Time to Beat",
+  "version": "1.0.0",
+  "author": "SteamThing",
+  "description": "On game pages: the game's store trailers in a large player, and how long it takes to finish (from IGDB, needs a free key).",
+  "scripts": [{ "match": ["^Steam$"], "src": "main.js", "world": "main" }],
+  "permissions": { "http": ["store.steampowered.com", "id.twitch.tv", "api.igdb.com"] },
+  "settings": [
+    { "name": "trailers", "label": "Trailers", "values": ["Yes", "No"], "default": "Yes" },
+    { "name": "times", "label": "Time to beat", "values": ["Yes", "No"], "default": "Yes" },
+    { "name": "client_id", "label": "IGDB client ID", "description": "Free at dev.twitch.tv/console: register an application, category Application Integration." },
+    { "name": "client_secret", "label": "IGDB client secret", "description": "Made on the same page with New Secret. Kept on this PC and sent only to Twitch.", "secret": true }
+  ]
+}

@@ -1,0 +1,107 @@
+/* See-through panels over black, or over the art of the game under the pointer. Only with ambient.js running; otherwise the solid colours stay. */
+html.mica-ambient {
+  --mc-base: var(--mc-rest);
+  --mc-chrome: transparent; --mc-page: transparent;
+  --mc-side: #00000038; --mc-card: #ffffff0b; --mc-field: #ffffff12; --mc-raised: #ffffff17; --mc-raised-hi: #ffffff2b; --mc-selected: #ffffff1c; --mc-deep: #ffffff1a;
+}
+html.mica-ambient body { background: var(--mc-base) !important; isolation: isolate; }
+#mica-ambient { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+#mica-ambient canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .4s ease; }
+#mica-ambient canvas.on { opacity: 1; }
+#mica-ambient::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#0000 0, #00000059 100%), color-mix(in srgb, var(--mc-base) calc(var(--mc-dim) * 100%), transparent); }
+
+/* Tone instead of lines */
+.gamelistbar_Container { background: transparent !important; }
+html.mica-rail .steamdesktop_ContentFrame { border-radius: var(--mc-r) 0 0 0; overflow: hidden; }
+.appdetailssection_AppDetailsSection:has(> .appdetailssectionheader_SectionHeader), .appdetailssection_Body { border: 0 !important; }
+.appdetailssection_AppDetailsSection > .appdetailssectionheader_SectionHeader { border: 0 !important; padding: 16px 18px 8px !important; }
+.appactivityday_EventBody, .appactivityday_PartnerEvent, .appactivityday_MajorUpdateContentContainer, .appactivityday_Event.appactivityday_PartnerEventLargeUpdate, .appactivityday_PartnerEventLargeImage_Container, .appactivityday_PartnerEventMediumImage_Container { background: transparent !important; }
+.posttextentry_PostTextEntry { background: transparent !important; }
+.posttextentry_PostTextEntryArea { background: var(--mc-field) !important; border-radius: 10px !important; }
+.library_LibraryWindowDivider { opacity: 0; }
+
+/* Game page: the picture melts into the glow, so Steam's own blurred copies are not needed. */
+html.mica-ambient .sharedappdetailsheader_ImgBlur, html.mica-ambient .appdetailsoverview_BackdropGlass { display: none !important; }
+html.mica-ambient .appdetailsoverview_Container { background: none !important; }
+html.mica-ambient .sharedappdetailsheader_ImgContainer { -webkit-mask-image: linear-gradient(#000 45%, transparent 100%); mask-image: linear-gradient(#000 45%, transparent 100%); }
+
+.appactionbutton_PlayButtonContainer { border-radius: 23px !important; }
+.appactionbutton_PlayButtonContainer .appactionbutton_ButtonChild { border-radius: 5px !important; transition: background .18s ease, filter .18s ease; }
+.appactionbutton_PlayButtonContainer .appactionbutton_ButtonText { font-weight: 600 !important; font-size: 16px !important; }
+.appdetailsplaysection_MenuButton, .appdetailsplaysection_GameInfoButton { border-radius: 50% !important; transition: background .18s ease; }
+.appdetailsprimarylinkssection_Anchor .appdetailsprimarylinkssection_Link { border-radius: 14px !important; transition: background .18s ease, color .18s ease; }
+.appdetailsprimarylinkssection_Link { color: var(--mc-text-2) !important; }
+.appdetailsheader_InCollection { border: 0 !important; border-radius: 12px !important; background: #0006 !important; padding-inline: 10px !important; }
+
+.libraryhomenewupdates_PartnerEventRowCapsule img, .libraryhomenewupdates_PartnerEventRowCapsule > div:not([class*="TextCtn"]):has(> div > img) { border-radius: 10px !important; }
+
+/* Game list */
+.gamelistentry_Container.gamelistentry_Selected, .gamelistentry_Container.gamelistentry_HasContextMenuOpen, .gamelistentry_Container:hover { background: transparent !important; position: relative; isolation: isolate; }
+.gamelistentry_Container.gamelistentry_Selected::before, .gamelistentry_Container.gamelistentry_HasContextMenuOpen::before, .gamelistentry_Container:hover::before { content: ""; position: absolute; inset: 0 6px 0 2px; border-radius: 8px; background: var(--mc-hover); z-index: -1; }
+.gamelistentry_Container.gamelistentry_Selected::before { background: color-mix(in srgb, var(--mc-accent) 45%, transparent) !important; }
+.gamelistentry_Container :hover { background-color: transparent !important; }
+/* Long names are shortened in the list; label.js shows the full one as a floating label. Steam's own copy of the row is not needed. */
+.gamelistentry_Container.gamelistentry_HoverOverlay { visibility: hidden !important; }
+#mica-label { position: fixed; z-index: 50; display: none; align-items: center; gap: 5px; box-sizing: border-box; padding-right: 14px; border-radius: 9px; white-space: nowrap; pointer-events: none; font-size: 13px; color: var(--mc-text); background: var(--mc-pop); box-shadow: 0 0 0 1px #ffffff1f, 0 8px 22px #000b; }
+#mica-label.on { display: flex; animation: mica-label .16s ease-out; }
+#mica-label svg { position: absolute; }
+#mica-label img { width: 20px; height: 20px; border-radius: 5px; }
+@keyframes mica-label { from { opacity: 0; } }
+.gamelistbar_Container .ReactVirtualized__Grid__innerScrollContainer > * { width: 100% !important; }
+.gamelistentry_GameListEntryContainer { width: 100%; padding-right: 14px !important; }
+.gamelistentry_GameListEntryContainer > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gamelistentry_GameIcon { border-radius: 5px !important; }
+.gamelistsectionheader_SectionName { color: var(--mc-text-2) !important; font-weight: 600 !important; letter-spacing: .3px !important; }
+.gamelistsectionheader_SectionRule { opacity: 0 !important; }
+.gamelistsectionheader_Container { isolation: isolate; }
+.gamelistsectionheader_Container:is(:hover, .gamelistsectionheader_HoverOverlay, .gamelistsectionheader_Selected, .gamelistsectionheader_HasContextMenuOpen) { background: transparent !important; }
+.gamelistsectionheader_Container:is(:hover, .gamelistsectionheader_HoverOverlay, .gamelistsectionheader_Selected, .gamelistsectionheader_HasContextMenuOpen)::before { content: ""; position: absolute; inset: 1px 6px 1px 2px; border-radius: 8px; background: var(--mc-hover); z-index: -1; }
+.gamelistsectionheader_Container :hover { background-color: transparent !important; }
+
+/* Rail and title bar */
+#mica-rail { padding: 6px 8px 12px; gap: 6px; }
+#mica-rail button { height: 44px; width: 44px; border-radius: 12px; transition: background .18s ease; }
+#mica-rail button span { display: none; }
+#mica-rail svg { stroke: var(--mc-text-2); transition: stroke .18s ease; }
+#mica-rail button:hover svg { stroke: var(--mc-text); }
+#mica-rail button[aria-current]::before { height: 18px; left: -8px; border-radius: 0 3px 3px 0; }
+.gamelistsearchbar_Container { border-radius: 16px !important; }
+.libraryhomeshowcases_ShowcaseHeader .DialogDropDown { border: 0 !important; border-radius: 17px !important; padding: 0 16px !important; }
+.libraryhomeshowcases_ShowcaseHeader .libraryhomeshowcases_Rule { opacity: 0; }
+.libraryhome_UpdatesContainer .pageablecontainer_Name { font-weight: 600 !important; }
+.DialogButton { border-radius: 16px !important; }
+
+@media (prefers-reduced-motion: reduce) { #mica-ambient canvas { transition: none !important; } }
+.appactivityday_PartnerEventFeaturedHeader { background: transparent !important; border: 0 !important; padding-top: 6px; }
+.libraryhomeshowcases_SortingDropDown .DialogDropDown_Arrow { display: flex !important; align-items: center; height: auto !important; margin: 0 0 0 6px !important; padding: 0 !important; }
+.libraryhomeshowcases_SortingDropDown .DialogDropDown_CurrentDisplay { padding: 0 !important; margin: 0 !important; }
+.appdetailsplaysection_GameStatsSection { background: var(--mc-card); border-radius: 23px; flex: 0 1 auto !important; }
+
+/* News cards: one calm surface, no blurred copies */
+.appactivityday_Blur { display: none !important; }
+.appactivityday_PartnerEventLargeImage_Container, .appactivityday_PartnerEventLargeImage_Contents { border-radius: 10px !important; overflow: hidden; }
+.appactivityday_PartnerEventLargeImage_Container { background: var(--mc-card) !important; }
+.smartscrollcontainer_ScrollToTopButton > * { background: var(--mc-pop) !important; color: var(--mc-text) !important; }
+
+/* Steam spins the glow of rare achievements and pulses the community feed forever, which redraws the page nonstop. Let each run once. */
+.appdetailssection_Body *, .appdetailscommunityfeed_InnerContainer { animation-iteration-count: 1 !important; }
+.appdetailsheader_InCollection, .appactivityday_AchievementRemainder { backdrop-filter: none !important; }
+
+/* Menus inside the window float over the page, so they get a shadow. */
+.visible:has(> div:not(.menu_MenuPopup) > .contextMenuItem), .gamelistdropdown_DropDown, .gamelistsearchbar_AdvancedSearchPane { border: 1px solid #ffffff1a !important; box-shadow: 0 14px 34px #000a !important; }
+
+/* Same inner margin on every card, so nothing touches the sides */
+html { --mc-inset: 18px; }
+.appdetailsactivitysection_ActivityFeedContainer:not(.appdetailsactivitysection_Rollup) .appdetailssection_Body { padding: 4px var(--mc-inset) 16px !important; box-sizing: border-box; }
+.appactivityday_PartnerEventFeaturedHeader { height: auto !important; padding: 14px var(--mc-inset) 4px !important; }
+.appactivityday_PartnerEventFeatured .appactivityday_PartnerEventMediumImage_Container { padding-inline: calc(var(--mc-inset) - 12px) !important; box-sizing: border-box; }
+/* The "..." of a hidden loading text in the game list otherwise makes the whole window restyle 60 times a second. */
+.gamelistbar_Container *::after { animation: none !important; }
+.appdetailssection_RightColumnSection .appdetailssection_Body { padding-inline: 8px !important; box-sizing: border-box; }
+
+/* Title bar: round buttons, no boxes */
+.titlebarcontrols_NotificationsButton, .titlebarcontrols_AnnouncementsButton, .titlebarcontrols_SoundtrackControls { width: 34px !important; height: 34px !important; padding: 0 !important; display: grid !important; place-items: center; border: 0 !important; outline: 0; border-radius: 50% !important; box-shadow: none !important; transition: background .18s ease; }
+.titlebarcontrols_TitleBarControls > * > :hover { border-radius: 50% !important; }
+.titlebarcontrols_TitleBarControls { align-items: center; }
+.rootmenu_RootMenuBar { gap: 2px !important; }
+.rootmenu_RootMenuButton { padding: 6px 11px !important; border-radius: 15px !important; transition: background .18s ease; }
