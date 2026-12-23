@@ -27,7 +27,7 @@ It is a single Rust executable that talks to Steam through Steam's own remote de
 
 There are no prebuilt binaries yet, so you need [Rust](https://rustup.rs) with the MSVC toolchain.
 
-If you use Millennium, turn it off first by renaming `wsock32.dll` in the Steam folder. Steam's debugging port stays closed while Millennium is loaded.
+If you use Millennium, close Steam and turn it off first by renaming `wsock32.dll` in the Steam folder and `version.dll` in both `bin\cef\cef.win64` and `bin\cef\cef.win7x64`. Steam's debugging port stays closed while the first one is loaded. If you leave the other two, Steam waits about half a second for every local file it opens.
 
 ```powershell
 git clone https://github.com/Icetist/SteamThing
@@ -73,7 +73,7 @@ When you write your own CSS, use readable class names like `.steamdesktop_TopBar
 
 ### Mica
 
-A black desktop theme with a slim side rail. Open a game's page, or rest the pointer on its cover, and its art fades in behind the window. The settings panel has options for the shade, accent color, corner radius and rail labels, and for bringing back What's New and the Add shelf button, which are hidden by default.
+A black desktop theme with a slim side rail. Open a game's page, or rest the pointer on its cover, and its art fades in behind the window. A collection goes round the art of its most played games. The arrow keys walk over the covers in the library and in your collections, and `Enter` opens the selected one. The settings panel has options for the shade, accent color, corner radius and rail labels, and for bringing back What's New and the Add shelf button, which are hidden by default.
 
 ### big-picture
 
@@ -88,6 +88,7 @@ Replaces Big Picture with one row of covers over the selected game's art. It has
 | `Tab` | Spotlight, or search when held |
 | `M` | Menu, or settings when held |
 | `Esc` | Back, or the menu on the first page |
+| `F11` | Open Big Picture from the desktop, or go back to it |
 
 The first tab shows your favorites. You can point it at any collection with "First tab" in the settings.
 
@@ -132,6 +133,11 @@ cargo build --release
 cargo test --target-dir target/test
 node tests/e2e.mjs
 node tests/library-first.mjs
+node tests/shortcut.mjs
+node tests/square-art.mjs
+node tests/page-plugins.mjs
+node tests/mica-background.mjs
+node tests/mica-keys.mjs
 ```
 
 The end-to-end test starts headless Chrome as a stand-in for Steam, so it needs Chrome and Node 22 or later. Steam itself can stay closed.
