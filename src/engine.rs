@@ -1,8 +1,8 @@
 //! One thread owns all state and reacts to events; nothing polls while Steam is running or closed.
-use crate::{config::{toggle, Config}, css::{ClassMap, Classes}, http, paths::{read_text, write_atomic, Paths, SHEETS_LINK}, plugin::{self, Plugin}, rules::{Ctx, Matcher, RuleSet, Script}, theme, win, ws};
+use crate::{config::{toggle, Config}, css::{ClassMap, Classes}, http, paths::{read_text, write_atomic, Paths, SHEETS_LINK}, plugin::{self, Plugin}, rules::{folder_stamp, stamp, Ctx, Matcher, RuleSet, Script}, theme, win, ws};
 use serde::Deserialize;
 use serde_json::{json, value::RawValue, Value};
-use std::{collections::{HashMap, HashSet}, hash::{DefaultHasher, Hash, Hasher}, io, path::PathBuf, rc::Rc, sync::{atomic::{AtomicU8, AtomicUsize, Ordering::Relaxed}, mpsc::{Receiver, Sender}, Arc}, time::{Duration, Instant, SystemTime}};
+use std::{collections::{HashMap, HashSet, VecDeque}, hash::{DefaultHasher, Hash, Hasher}, io, path::PathBuf, rc::Rc, sync::{atomic::{AtomicBool, AtomicU8, Ordering::Relaxed}, mpsc::{Receiver, Sender}, Arc}, time::{Duration, Instant, SystemTime}};
 
 const CORE_JS: &str = include_str!("js/core.js");
 const API_JS: &str = include_str!("js/api.js");
@@ -18,7 +18,9 @@ const MAIN_BINDING: &str = "__stm";
 const CLASS_URL: &str = "https://api.deckthemes.com/stable.json";
 const CLASS_MAX_AGE: Duration = Duration::from_secs(24 * 3600);
 const MAX_STORAGE: usize = 4 << 20;
+/// Web requests of plugins running at once; later ones wait in line, up to a number no working plugin reaches.
 const MAX_FETCHES: usize = 16;
+const MAX_WAITING: usize = 2000;
 const BLOCKED_AFTER: Duration = Duration::from_secs(20);
 const FIRST_RETRY: Duration = Duration::from_millis(50);
 const MAX_RETRY: Duration = Duration::from_secs(3);
@@ -56,6 +58,10 @@ struct Session {
     /// Bindings are also visible to iframes, which cannot read it.
     token: String,
     applied: Option<Vec<u32>>,
+    /// What the window was last sent.
+    sent: Option<Rc<Composed>>,
+    /// The settings panel, or the entry in the logo menu, is in this document.
+    has_ui: bool,
     modules: Vec<String>,
     script_keys: Vec<String>,
     core_script: Option<String>,
@@ -63,12 +69,15 @@ struct Session {
     inline: bool,
 }
 
-/// Everything derived from files on disk.
-struct Loaded { cfg: Config, rules: RuleSet, plugins: Vec<Plugin>, cache: HashMap<(Vec<u32>, bool), Rc<Composed>> }
+/// Everything derived from files on disk. `stamp` tells whether they changed since.
+struct Loaded { stamp: u64, cfg: Config, rules: RuleSet, plugins: Vec<Plugin>, cache: HashMap<(Vec<u32>, bool), Rc<Composed>> }
 /// Ready-to-send form of a plan, shared by all windows with the same matches.
 struct Composed { css: String, /* set when `css` only links to a file */ file: Option<PathBuf>, links: Value, modules: Vec<String>, scripts: Vec<Rc<Script>> }
 
-pub struct Engine { paths: Paths, port: u16, tx: Sender<Msg>, state: Loaded, fetches: Arc<AtomicUsize>, fetching_classes: bool, generation: u32 }
+pub struct Engine { paths: Paths, port: u16, tx: Sender<Msg>, state: Loaded, fetches: usize, waiting: VecDeque<Fetch>, fetching_classes: Arc<AtomicBool>, generation: u32 }
+
+/// A plugin's web request, and where its answer goes.
+struct Fetch { session: String, context: i64, guard: String, call: u64, method: String, url: String, headers: Vec<(String, String)>, body: String, binary: bool }
 
 struct Conn { out: ws::Sender, next: u64, sessions: HashMap<String, Session>, targets: HashSet<String>, pending: HashMap<u64, Pending> }
 
@@ -109,17 +118,22 @@ impl Conn {
     }
 }
 
-fn load(paths: &Paths, tx: &Sender<Msg>, fetching: &mut bool, previous: Option<Config>) -> Loaded {
+/// Changes whenever anything a load reads does.
+fn files_stamp(paths: &Paths) -> u64 { folder_stamp(&paths.root) ^ stamp(&classes_file(paths)) as u64 }
+
+fn load(paths: &Paths, previous: Option<Config>) -> Loaded {
+    // Taken first, so that a change made while reading is seen the next time.
+    let stamp = files_stamp(paths);
     let cfg = Config::load(paths).unwrap_or_else(|e| { crate::log!("{e}; keeping previous settings"); previous.unwrap_or_default() });
     let mut rules = RuleSet::default();
     let themes: Vec<_> = cfg.themes.iter().filter_map(|id| theme::open(paths, id)).collect();
     let plugins: Vec<_> = plugin::scan(paths).into_iter().filter(|p| cfg.plugins.contains(&p.id)).collect();
-    let classes = if themes.is_empty() && plugins.is_empty() { String::new() } else { class_table(paths, tx, fetching) };
+    let classes = if themes.is_empty() && plugins.is_empty() { String::new() } else { read_text(&classes_file(paths)).unwrap_or_default() };
     let classes = class_map(&classes);
     for t in &themes { t.load(paths, &cfg, &classes, &mut rules); }
     for p in &plugins { p.load(paths, &cfg, Classes { map: &classes, bare: false }, &mut rules); }
     rules.push_css(Matcher::Any, &paths.root, theme::LOOPBACK, "quick.css", None);
-    Loaded { cfg, rules, plugins, cache: HashMap::new() }
+    Loaded { stamp, cfg, rules, plugins, cache: HashMap::new() }
 }
 
 /// Steam looks for a replacement startup movie in a folder of its own; keeps that in line with the enabled plugins.
@@ -140,23 +154,8 @@ fn store_sheet(dir: &std::path::Path, css: &str) -> io::Result<(String, PathBuf)
     Ok((format!("{}{SHEETS_LINK}/{name}", theme::LOOPBACK), file))
 }
 
-/// Old class name -> current one, from DeckThemes. Cached on disk and refreshed daily in the background.
-fn class_table(paths: &Paths, tx: &Sender<Msg>, fetching: &mut bool) -> String {
-    let file = paths.local.join("classes.txt");
-    let fresh = std::fs::metadata(&file).and_then(|m| m.modified()).ok()
-        .and_then(|t| SystemTime::now().duration_since(t).ok()).is_some_and(|a| a < CLASS_MAX_AGE);
-    if !fresh && !*fetching {
-        *fetching = true;
-        let (tx, file) = (tx.clone(), file.clone());
-        spawn("classes", move || match http::get(CLASS_URL).and_then(|b| {
-            write_atomic(&file, compact_classes(&b)?.as_bytes())
-        }) {
-            Ok(()) => { let _ = tx.send(Msg::Reload); }
-            Err(e) => crate::log!("class translations: {e}"),
-        });
-    }
-    read_text(&file).unwrap_or_default()
-}
+/// Old class names and the current ones, from DeckThemes.
+fn classes_file(paths: &Paths) -> PathBuf { paths.local.join("classes.txt") }
 
 /// Turns the published table into lines of "current name, then every older one", which are far quicker
 /// to read back. The table also carries interface texts and unchanged names; those are left out.
@@ -191,11 +190,10 @@ pub fn spawn(name: &str, f: impl FnOnce() + Send + 'static) {
 
 /// Times the work done per reload and per window, using the current settings.
 pub fn bench(paths: &Paths) {
-    let (tx, _rx) = std::sync::mpsc::channel();
     let ms = |t: Instant| t.elapsed().as_secs_f64() * 1e3;
     for round in ["cold", "warm"] {
         let t = Instant::now();
-        let l = load(paths, &tx, &mut true, None);
+        let l = load(paths, None);
         println!("{round}: load {} rules in {:.2} ms", l.rules.rules.len(), ms(t));
         for (title, url, web) in [("Steam", "https://steamloopback.host/index.html", false), ("Root Menu", "about:blank", false),
             ("Steam Big Picture Mode", "about:blank", false), ("", "https://store.steampowered.com/", true)] {
@@ -213,10 +211,11 @@ impl Engine {
     pub fn new(paths: Paths, port: u16, tx: Sender<Msg>) -> Self {
         // Sheets from earlier runs; anything still needed is written again.
         for f in std::fs::read_dir(paths.sheets()).into_iter().flatten().flatten() { let _ = std::fs::remove_file(f.path()); }
-        let mut fetching_classes = false;
-        let state = load(&paths, &tx, &mut fetching_classes, None);
+        let state = load(&paths, None);
         place_startup_movie(&paths, &state.plugins);
-        Self { paths, port, tx, state, fetches: Arc::default(), fetching_classes, generation: 0 }
+        let engine = Self { paths, port, tx, state, fetches: 0, waiting: VecDeque::new(), fetching_classes: Arc::default(), generation: 0 };
+        engine.refresh_classes();
+        engine
     }
 
     pub fn run(&mut self, rx: &Receiver<Msg>) -> ! {
@@ -254,6 +253,7 @@ impl Engine {
             let end = loop { match input.next() { Ok(m) => if tx.send(Msg::Ws(generation, m)).is_err() { return }, Err(e) => break e } };
             let _ = tx.send(Msg::Closed(generation, end));
         });
+        self.waiting.clear();
         // Pick up edits made while Steam was closed.
         self.reload();
         let mut c = Conn { out, next: 0, sessions: HashMap::new(), targets: HashSet::new(), pending: HashMap::new() };
@@ -272,23 +272,49 @@ impl Engine {
                     loop { match rx.try_recv() { Ok(Msg::Reload) => {} Ok(m) => { queued = Some(m); break } Err(_) => break } }
                     self.refresh(&mut c)
                 }
-                Msg::Reply { session, context, guard, js } => if c.sessions.contains_key(&session) { c.eval(&session, context, &guard, &js) } else { Ok(()) },
+                Msg::Reply { session, context, guard, js } => {
+                    self.fetches -= 1;
+                    self.start_fetches();
+                    if c.sessions.contains_key(&session) { c.eval(&session, context, &guard, &js) } else { Ok(()) }
+                }
             };
             if let Err(e) = r { break Err(e); }
         };
+        // Other answers stay in line for the next connection; this one was already taken out.
+        if let Some(Msg::Reply { .. }) = queued { self.fetches -= 1; }
         c.out.close();
         result
     }
 
-    fn reload(&mut self) {
-        let previous = Some(self.state.cfg.clone());
-        self.state = load(&self.paths, &self.tx, &mut self.fetching_classes, previous);
+    /// Fetches the table of class names again in the background once it is a day old, for as long as something uses it.
+    fn refresh_classes(&self) {
+        let file = classes_file(&self.paths);
+        let fresh = std::fs::metadata(&file).and_then(|m| m.modified()).ok()
+            .and_then(|t| SystemTime::now().duration_since(t).ok()).is_some_and(|a| a < CLASS_MAX_AGE);
+        if fresh || (self.state.cfg.themes.is_empty() && self.state.plugins.is_empty()) || self.fetching_classes.swap(true, Relaxed) { return; }
+        let (tx, fetching) = (self.tx.clone(), self.fetching_classes.clone());
+        spawn("classes", move || {
+            let r = http::get(CLASS_URL).and_then(|b| write_atomic(&file, compact_classes(&b)?.as_bytes()));
+            fetching.store(false, Relaxed);
+            match r { Ok(()) => { let _ = tx.send(Msg::Reload); } Err(e) => crate::log!("class translations: {e}") }
+        });
+    }
+
+    /// Reads the files again. False if none has changed: Windows announces most saves more than once.
+    fn reload(&mut self) -> bool {
+        let changed = files_stamp(&self.paths) != self.state.stamp;
+        if changed {
+            let previous = Some(self.state.cfg.clone());
+            self.state = load(&self.paths, previous);
+        }
         place_startup_movie(&self.paths, &self.state.plugins);
+        self.refresh_classes();
+        changed
     }
 
     fn refresh(&mut self, c: &mut Conn) -> io::Result<()> {
-        let old = std::mem::take(&mut self.state.rules.selectors);
-        self.reload();
+        let old = self.state.rules.selectors.clone();
+        if !self.reload() { return Ok(()); }
         let same_selectors = old == self.state.rules.selectors;
         let ids: Vec<String> = c.sessions.keys().cloned().collect();
         for id in ids {
@@ -358,6 +384,7 @@ impl Engine {
                 if !v["frame"]["parentId"].is_null() { return Ok(()); }
                 // Until the new document reports in, nothing may be sent to it.
                 if let Some(s) = c.sessions.get_mut(id) { *s = Session { core_script: s.core_script.take(), ..Default::default() }; }
+                self.waiting.retain(|f| f.session != id);
                 c.cmd(Some(id), "Runtime.addBinding", &json!({ "name": ISOLATED_BINDING, "executionContextName": WORLD }).to_string())?;
                 let n = c.cmd(Some(id), "Page.createIsolatedWorld", &json!({ "frameId": frame, "worldName": WORLD }).to_string())?;
                 c.pending.insert(n, Pending::World(id.to_owned()));
@@ -365,7 +392,7 @@ impl Engine {
             }
             "Target.detachedFromTarget" => {
                 let v: Value = serde_json::from_str(params.get()).unwrap_or_default();
-                if let Some(id) = v["sessionId"].as_str() { c.sessions.remove(id); }
+                if let Some(id) = v["sessionId"].as_str() { c.sessions.remove(id); self.waiting.retain(|f| f.session != id); }
                 Ok(())
             }
             _ => Ok(()),
@@ -392,14 +419,16 @@ impl Engine {
             let is_new = s.iso != b.execution_context_id || s.ctx.doc != ctx.doc;
             if is_new { *s = Session { iso: b.execution_context_id, core_script: s.core_script.take(), ..Default::default() }; }
             s.ctx = ctx;
-            let guard = doc_guard(s.ctx.doc);
-            if !s.ctx.web && (s.ctx.title == MAIN_WINDOW || s.ctx.title.contains("Big Picture")) {
-                // Idempotent: the panel script installs itself once per document.
-                let iso = s.iso;
-                c.eval(id, iso, &guard, &format!("{API_JS}\n{PANEL_JS}"))?;
-            } else if !s.ctx.web && s.ctx.title == LOGO_MENU {
-                let iso = s.iso;
-                c.eval(id, iso, &guard, MENU_JS)?;
+            let ui = match s.ctx.title.as_str() {
+                _ if s.ctx.web || s.has_ui => None,
+                LOGO_MENU => Some(MENU_JS.to_owned()),
+                t if t == MAIN_WINDOW || t.contains("Big Picture") => Some(format!("{API_JS}\n{PANEL_JS}")),
+                _ => None,
+            };
+            if let Some(js) = ui {
+                s.has_ui = true;
+                let (iso, guard) = (s.iso, doc_guard(s.ctx.doc));
+                c.eval(id, iso, &guard, &js)?;
             }
             return self.apply(c, id);
         }
@@ -412,7 +441,7 @@ impl Engine {
         if call.m == "inline" {
             if s.inline || s.ctx.web { return Ok(()); }
             crate::log!("linked stylesheet did not load; sending CSS directly");
-            (s.inline, s.applied) = (true, None);
+            (s.inline, s.applied, s.sent) = (true, None, None);
             return self.apply(c, id);
         }
         let ui = isolated && !s.ctx.web;
@@ -423,7 +452,7 @@ impl Engine {
         };
         let result = match call.m.as_str() {
             m if m.starts_with("ui.") => if ui { self.on_ui(m, &call.a) } else { Err("not allowed".into()) },
-            "fetch" => return match self.start_fetch(id, b.execution_context_id, guard.clone(), call.i, &call.p, &call.a) {
+            "fetch" => return match self.queue_fetch(id, b.execution_context_id, guard.clone(), call.i, &call.p, &call.a) {
                 Ok(()) => Ok(()),
                 Err(e) => c.eval(id, b.execution_context_id, &guard, &reply(Err(e))),
             },
@@ -450,25 +479,33 @@ impl Engine {
         }
     }
 
-    fn start_fetch(&self, session: &str, context: i64, guard: String, call: u64, plugin: &str, a: &Value) -> Result<(), String> {
-        let url = a["url"].as_str().unwrap_or_default().to_owned();
+    fn queue_fetch(&mut self, session: &str, context: i64, guard: String, call: u64, plugin: &str, a: &Value) -> Result<(), String> {
+        let text = |k: &str| a[k].as_str().unwrap_or_default().to_owned();
+        let url = text("url");
         if !self.plugin(plugin)?.may_fetch(&url) { return Err(format!("{url}: host not listed in permissions.http")); }
-        if self.fetches.load(Relaxed) >= MAX_FETCHES { return Err("too many requests in flight".into()); }
-        self.fetches.fetch_add(1, Relaxed);
-        let headers: Vec<_> = a["headers"].as_object().into_iter().flatten().filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_owned()))).collect();
-        let binary = a["base64"] == true;
-        let (method, body) = (a["method"].as_str().unwrap_or("GET").to_owned(), a["body"].as_str().unwrap_or("").to_owned());
-        let (tx, count, session) = (self.tx.clone(), self.fetches.clone(), session.to_owned());
-        spawn("fetch", move || {
-            let r = http::send(&http::Request { method: &method, url: &url, headers: &headers, body: body.as_bytes(), follow: false });
-            count.fetch_sub(1, Relaxed);
-            let js = match r {
-                Ok((status, b)) => format!("__stp.reply({call},true,{})", json!({ "status": status, "body": if binary { crate::css::base64(&b).into() } else { String::from_utf8_lossy(&b) } })),
-                Err(e) => format!("__stp.reply({call},false,{})", quote(&e.to_string())),
-            };
-            let _ = tx.send(Msg::Reply { session, context, guard, js });
-        });
+        if self.waiting.len() >= MAX_WAITING { return Err("too many requests in flight".into()); }
+        let headers = a["headers"].as_object().into_iter().flatten().filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_owned()))).collect();
+        let method = a["method"].as_str().unwrap_or("GET").to_owned();
+        self.waiting.push_back(Fetch { session: session.to_owned(), context, guard, call, method, url, headers, body: text("body"), binary: a["base64"] == true });
+        self.start_fetches();
         Ok(())
+    }
+
+    /// Starts waiting requests while there is room. Each one ends with a `Msg::Reply`, which makes room again.
+    fn start_fetches(&mut self) {
+        while self.fetches < MAX_FETCHES {
+            let Some(f) = self.waiting.pop_front() else { return };
+            self.fetches += 1;
+            let tx = self.tx.clone();
+            spawn("fetch", move || {
+                let r = http::send(&http::Request { method: &f.method, url: &f.url, headers: &f.headers, body: f.body.as_bytes(), follow: false });
+                let js = match r {
+                    Ok((status, b)) => format!("__stp.reply({},true,{})", f.call, json!({ "status": status, "body": if f.binary { crate::css::base64(&b).into() } else { String::from_utf8_lossy(&b) } })),
+                    Err(e) => format!("__stp.reply({},false,{})", f.call, quote(&e.to_string())),
+                };
+                let _ = tx.send(Msg::Reply { session: f.session, context: f.context, guard: f.guard, js });
+            });
+        }
     }
 
     fn on_ui(&self, method: &str, a: &Value) -> Result<Value, String> {
@@ -515,8 +552,11 @@ impl Engine {
         }).clone();
         let first = s.applied.is_none() && s.script_keys.is_empty();
         let guard = doc_guard(s.ctx.doc);
+        // Most changes leave the styling of most windows alone, and a window works out every element again when it is sent.
+        let restyle = s.sent.as_ref().is_none_or(|p| p.css != plan.css);
+        s.sent = Some(plan.clone());
         // Lost cache file: rebuild the text rather than leave the window unstyled.
-        let text = plan.file.as_ref().filter(|_| inline).map(|f| read_text(f).unwrap_or_else(|_| rules.plan(&hits, web).css));
+        let text = plan.file.as_ref().filter(|_| inline && restyle).map(|f| read_text(f).unwrap_or_else(|_| rules.plan(&hits, web).css));
         s.applied = Some(hits);
         let modules: Vec<_> = plan.modules.iter().filter(|m| !s.modules.contains(m)).cloned().collect();
         s.modules.extend(modules.iter().cloned());
@@ -527,7 +567,7 @@ impl Engine {
         if bind_main { s.token = random_token(); }
         let token = s.token.clone();
 
-        c.eval_shared(id, iso, &guard, text.map(|t| inline_css(&t, &plan.links)).as_deref().unwrap_or(&plan.css))?;
+        if restyle { c.eval_shared(id, iso, &guard, text.map(|t| inline_css(&t, &plan.links)).as_deref().unwrap_or(&plan.css))?; }
         for m in modules { c.eval(id, 0, CLIENT_GUARD, &format!("import({}).catch(e=>console.error('[steamthing]',e))", quote(&m)))?; }
         if bind_main { c.cmd(Some(id), "Runtime.addBinding", &json!({ "name": MAIN_BINDING }).to_string())?; }
         let gone = old_keys.iter().any(|k| !keys.contains(k));

@@ -1,13 +1,15 @@
 // End-to-end check against headless Chrome posing as Steam. Usage: node tests/e2e.mjs [path to steamthing.exe]
 // On a busy machine set SLOW=5 to stretch the time limits; a real hang still fails.
 import { spawn, execFileSync } from 'node:child_process';
-import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import https from 'node:https';
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import https from 'node:https'; import net from 'node:net';
 import assert from 'node:assert/strict';
 
 const EXE = process.argv[2] ?? 'target/x86_64-pc-windows-msvc/release/steamthing.exe';
 const CHROME = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const SLOW = Number(process.env.SLOW ?? 1);
 const PORT = 9391, WEB_PORT = 9392;
+// A loopback address of its own, so the usual https port is free on it.
+const SITE = '127.93.91.1';
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'steamthing-e2e-'));
 const at = (...p) => path.join(tmp, ...p);
 const put = (p, s) => { fs.mkdirSync(path.dirname(at(p)), { recursive: true }); fs.writeFileSync(at(p), typeof s === 'string' ? s : JSON.stringify(s)); };
@@ -35,12 +37,13 @@ put('home/roaming/themes/Decky/theme.json', { name: 'Decky', manifest_version: 9
   patches: { Mode: { default: 'A', values: { A: {}, B: { 'b.css': ['desktop'] } } } } });
 put('home/roaming/themes/Decky/d.css', '.OLD_cls{padding:var(--dv)}'); put('home/roaming/themes/Decky/b.css', '.app{margin:5px}');
 put('home/local/classes.txt', 'app OLD_cls uid1\n');
-put('home/roaming/plugins/demo/plugin.json', { name: 'Demo', scripts: [{ match: ['^SharedJSContext$'], src: ['parts/first.js', 'main.js'], world: 'main' }, { match: ['https://store\\.steampowered\\.com/'], src: 'web.js' }], permissions: { http: ['api.deckthemes.com'] }, settings: [{ name: 'size', default: 'M', values: ['S', 'M'] }, { name: 'key', same_as: 'other' }], startup_movie: 'movie.webm' });
+put('home/roaming/plugins/demo/plugin.json', { name: 'Demo', scripts: [{ match: ['^SharedJSContext$'], src: ['parts/first.js', 'main.js'], world: 'main' }, { match: ['https://store\\.steampowered\\.com/'], src: 'web.js' }], permissions: { http: ['api.deckthemes.com', SITE] }, settings: [{ name: 'size', default: 'M', values: ['S', 'M'] }, { name: 'key', same_as: 'other' }], startup_movie: 'movie.webm' });
 put('home/roaming/plugins/other/plugin.json', { name: 'Other', scripts: [], settings: [{ name: 'key' }] });
 put('home/roaming/plugins/demo/parts/first.js', 'const fromFirst = 7;'); put('home/roaming/plugins/demo/hello.txt', 'hello'); put('home/roaming/plugins/demo/movie.webm', 'a film');
 put('home/roaming/plugins/demo/main.js', `await steamthing.storage.set({n:1}); globalThis.demo=(await steamthing.storage.get()).n; globalThis.size=steamthing.settings.size; globalThis.joined=fromFirst; globalThis.lent=steamthing.settings.key;
   globalThis.file=await (await fetch(steamthing.url('hello.txt'))).text();
-  globalThis.denied=await steamthing.fetch('https://example.com/').catch(e=>e.message); return ()=>{globalThis.demo='stopped'}`);
+  globalThis.denied=await steamthing.fetch('https://example.com/').catch(e=>e.message); globalThis.burst=(n)=>Promise.all(Array.from({length:n},()=>steamthing.fetch('https://${SITE}/').then(()=>'answered',(e)=>e.message)));
+  globalThis.ready=steamthing.settings.size; return ()=>{globalThis.demo='stopped'}`);
 put('home/roaming/plugins/demo/web.js', `document.body.dataset.plugin=steamthing.id`);
 put('home/roaming/config.json', { themes: ['Mill Theme'], plugins: ['demo'], options: { 'plugin:other': { key: 'k1' } }, colors: {} });
 
@@ -54,6 +57,10 @@ const server = https.createServer({ key: fs.readFileSync(at('k.pem')), cert: fs.
   const f = at('steam/steamui', p); if (blockSheets && p.includes('-sheets/')) return r.writeHead(404).end();
   fs.existsSync(f) ? r.writeHead(200, { 'content-type': types[path.extname(f)] ?? 'text/plain' }).end(fs.readFileSync(f)) : r.writeHead(404).end();
 }).listen(WEB_PORT);
+
+// A site that takes a while and then hangs up; counts how many are talking to it at once.
+let talking = 0, busiest = 0, calls = 0;
+const site = net.createServer((c) => { calls++; busiest = Math.max(busiest, ++talking); c.on('error', () => {}).on('close', () => talking--).resume(); setTimeout(() => c.destroy(), 100); }).listen(443, SITE);
 
 const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PORT}`, `--user-data-dir=${at('chrome')}`, '--no-first-run', '--disable-extensions',
   // Chrome runs hidden tabs at idle priority; on a busy PC they stop answering for many seconds.
@@ -117,9 +124,15 @@ try {
   await until('plugin', async () => (await shared.js('globalThis.demo')) === 1);
   await until('denied fetch', async () => /not listed/.test(await shared.js('globalThis.denied'))); ok('plugin storage works, undeclared host refused');
   assert.equal(await shared.js('joined'), 7); assert.equal(await shared.js('file'), 'hello'); assert.equal(await shared.js('lent'), 'k1'); ok('plugin: several files in one scope, its own files by address, a setting borrowed from another plugin');
+  const answers = await shared.js('burst(60)');
+  assert.equal(answers.length, 60); assert.ok(!answers.some((a) => /too many/.test(a)), 'none refused'); 
+  // 16 requests run at once; one that is hung up on may call again before its last call is seen to end.
+  assert.ok(busiest > 1 && busiest <= 32, `${busiest} at once`); ok('many plugin requests at once wait in line', `${busiest} at a time, ${calls} calls`);
+  await main.js(`document.querySelector('html>link[href*=steamthing-sheets]').dataset.kept=1`);
   const movie = at('steam/config/uioverrides/movies/bigpicture_startup.webm');
   assert.equal(fs.readFileSync(movie, 'utf8'), 'a film'); ok('plugin start-up movie is put in place');
   put('home/roaming/plugins/demo/hello.txt', 'changed'); await until('changed plugin file', async () => (await shared.js('globalThis.file')) === 'changed'); ok('plugin restarts when any of its files changes');
+  assert.equal(await main.js(`document.querySelectorAll('html>link[data-kept]').length`), 1); ok('a change that does not touch the styling of a window leaves it alone');
   assert.equal(await shared.js('size'), 'M'); config((c) => { c.options['plugin:demo'] = { size: 'S' }; });
   await until('changed setting', async () => (await shared.js('globalThis.size')) === 'S' && (await shared.js('globalThis.demo')) === 1); ok('plugin settings: default, then restarted with the new value');
   await shared.js(`__stm(JSON.stringify({p:'demo',i:9,m:'storage.set',a:'stolen'}));__stm(JSON.stringify({p:'demo',i:9,m:'storage.set',a:'stolen',k:'guess'}));0`); await sleep(200);
@@ -136,6 +149,8 @@ try {
   ok('hot reload on save', `${Math.max(...lat).toFixed(0)} ms worst of 5`);
   config((c) => { c.options = { 'Mill Theme': { Big: 'yes', Radius: '3' } }; });
   await until('options', async () => (await main.style('.app', 'font-size')) === '40px' && (await main.style('.app', 'border-radius')) === '3px'); ok('theme options apply live');
+  // The options above also reset the plugin's; one that is cut off while starting has no cleanup to run.
+  await until('plugin settled', async () => (await shared.js('globalThis.ready')) === 'M');
   app.kill(); await sleep(200); config((c) => { c.themes = []; c.plugins = []; }); start();
   await until('leftovers removed', async () => (await main.style('.app', 'font-size')) !== '40px' && (await main.style('.app', 'color')) !== 'rgb(4, 50, 60)' && (await store.style('body', 'color')) !== 'rgb(7, 7, 7)');
   await until('old plugin stopped', async () => (await shared.js('globalThis.demo')) === 'stopped'); ok('restart while Steam stays open: disabled theme and plugin are cleaned up');
@@ -180,12 +195,12 @@ try {
   const a = stat(); await sleep(6500); const b = stat();
   assert.ok(!/disconnected/.test(fs.readFileSync(at('home/local/log.txt'), 'utf8'))); ok('connection survives being idle');
   console.log(`idle: working set ${(b.ws / 1048576).toFixed(1)} MB, private ${(b.priv / 1048576).toFixed(1)} MB, ${b.th} threads, CPU while idle: ${b.cpu - a.cpu} ms, total CPU ${b.cpu} ms; exe ${(fs.statSync(EXE).size / 1024).toFixed(0)} KB`);
-} catch (e) { failed = true; console.error('FAILED', e.message); console.error((await list().catch(() => [])).map((t) => `${t.type} ${t.title} ${t.url}`).join('\n')); }
+} catch (e) { failed = true; console.error('FAILED', e.message); console.error('SteamThing is', !app ? 'not started yet' : app.exitCode === null ? 'running' : `gone, code ${app.exitCode}`); console.error((await list().catch(() => [])).map((t) => `${t.type} ${t.title} ${t.url}`).join('\n')); }
 finally {
   const log = at('home/local/log.txt'); if (fs.existsSync(log)) console.log('--- log\n' + fs.readFileSync(log, 'utf8').slice(0, 3000));
   // The next run cannot open its debugging port while this Chrome still holds it.
   const gone = (p) => p && p.exitCode === null && p.signalCode === null ? new Promise((r) => { p.once('exit', r); p.kill(); }) : null;
-  await Promise.all([gone(app), gone(chrome)]); server.close(); server.closeAllConnections();
+  await Promise.all([gone(app), gone(chrome)]); server.close(); server.closeAllConnections(); site.close();
   await sleep(500);
   // Unlink the junction before the recursive delete.
   for (const l of ['steamthing', 'steamthing-sheets', 'steamthing-plugins']) try { fs.rmdirSync(at('steam/steamui', l)); } catch {}

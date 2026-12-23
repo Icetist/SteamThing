@@ -124,9 +124,9 @@ pub fn is_safe_name(s: &str) -> bool {
 }
 
 pub fn read_text(p: &Path) -> io::Result<String> {
-    let bytes = fs::read(p)?;
-    let b = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&bytes);
-    Ok(String::from_utf8_lossy(b).into_owned())
+    let mut b = fs::read(p)?;
+    if b.starts_with(b"\xEF\xBB\xBF") { b.drain(..3); }
+    Ok(String::from_utf8(b).unwrap_or_else(|e| String::from_utf8_lossy(e.as_bytes()).into_owned()))
 }
 
 pub fn write_atomic(p: &Path, data: &[u8]) -> io::Result<()> {

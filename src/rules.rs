@@ -136,10 +136,17 @@ impl RuleSet {
 /// Replaces old class names wherever they stand as a whole word.
 pub fn translate(selector: &str, classes: Option<Classes>) -> String {
     let Some(classes) = classes else { return selector.to_owned() };
-    selector.split_inclusive(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == '-')).map(|part| {
-        let name = part.trim_end_matches(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == '-'));
-        classes.get(name).map_or_else(|| part.to_owned(), |new| part.replacen(name, new, 1))
-    }).collect()
+    let outside = |c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == '-');
+    // Whole plugins go through here, so words are appended to one string.
+    let mut out = String::with_capacity(selector.len());
+    for part in selector.split_inclusive(outside) {
+        let name = part.trim_end_matches(outside);
+        match classes.get(name) {
+            Some(new) => { out.push_str(new); out.push_str(&part[name.len()..]); }
+            None => out.push_str(part),
+        }
+    }
+    out
 }
 
 fn regex(p: &str) -> Option<Rc<Regex>> {
@@ -159,14 +166,17 @@ pub fn stamp(p: &Path) -> u128 {
         .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_millis())
 }
 
-/// Changes whenever a file in the folder does. Windows lists size and time along with the names, so nothing is opened.
+/// Changes whenever a file in the folder, or its place, does. Windows lists size and time along with the names, so nothing is opened.
 pub fn folder_stamp(dir: &Path) -> u64 {
     use std::hash::{Hash, Hasher};
     fn walk(dir: &Path, h: &mut std::hash::DefaultHasher) {
         for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
             let Ok(m) = e.metadata() else { continue };
-            if m.is_dir() { walk(&e.path(), h) } else { (e.file_name(), m.len(), m.modified().ok()).hash(h) }
+            e.file_name().hash(h);
+            if m.is_dir() { walk(&e.path(), h) } else { (m.len(), m.modified().ok()).hash(h) }
         }
+        // Where the folder ends, so that moving a file to the next one counts.
+        u64::MAX.hash(h);
     }
     let mut h = std::hash::DefaultHasher::new();
     walk(dir, &mut h);
@@ -189,6 +199,22 @@ mod tests {
         assert!(matches!(r.matcher(".friendsui-container", None), Some(Matcher::Selector(0))));
         assert!(matches!(r.matcher("[href=\"/a.css\"]", None), Some(Matcher::Selector(1))));
         assert!(r.matcher("(", None).is_none());
+    }
+    #[test]
+    fn a_folder_stamp_changes_with_contents_names_and_places() {
+        let d = std::env::temp_dir().join(format!("steamthing-stamp-{}", std::process::id()));
+        for f in ["a", "b"] { std::fs::create_dir_all(d.join(f)).unwrap(); }
+        std::fs::write(d.join("a/x.css"), "1").unwrap();
+        let mut seen = vec![folder_stamp(&d)];
+        assert_eq!(folder_stamp(&d), seen[0]);
+        std::fs::rename(d.join("a/x.css"), d.join("b/x.css")).unwrap();
+        seen.push(folder_stamp(&d));
+        std::fs::rename(d.join("b"), d.join("c")).unwrap();
+        seen.push(folder_stamp(&d));
+        std::fs::write(d.join("c/x.css"), "22").unwrap();
+        seen.push(folder_stamp(&d));
+        std::fs::remove_dir_all(&d).unwrap();
+        assert!((1..seen.len()).all(|i| !seen[..i].contains(&seen[i])), "{seen:?}");
     }
     #[test]
     fn web_pages_cannot_impersonate_client_windows_by_title() {
