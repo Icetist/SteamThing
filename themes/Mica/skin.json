@@ -1,8 +1,8 @@
 {
   "name": "Mica",
   "author": "SteamThing",
-  "version": "1.5.0",
-  "description": "Clean black look: hovering a game lights the window with its art, behind see-through panels, with a slim side rail.",
+  "version": "1.7.0",
+  "description": "Clean black look: hovering a game or a collection lights the window with its art, behind see-through panels, with a slim side rail.",
   "RootColors": "css/colors.css",
   "Steam-WebKit": "css/store.css",
   "UseDefaultPatches": false,
@@ -23,6 +23,7 @@
       "TargetJs": [
         "rail.js",
         "ambient.js",
+        "keys.js",
         "label.js"
       ]
     },

@@ -1,14 +1,17 @@
 /* Game covers. Steam tilts the picture, moves the badge and fades filters on separate clocks, which looks like shaking.
    Here only the cover grows. The badge is not part of it and never moves, so its text stays sharp. */
-.appportrait_Draggable { --mc-grow: scale(1); --mc-ease: .32s cubic-bezier(.22,.9,.25,1); perspective: none !important; }
-.appportrait_Draggable:hover { --mc-grow: scale(1.05); z-index: 2; }
+/* The same for the mouse and for the arrow keys: keys.js walks over what is marked with --mc-cover. */
+.appportrait_Draggable { --mc-cover: 1; --mc-grow: scale(1); --mc-ease: .32s cubic-bezier(.22,.9,.25,1); perspective: none !important; }
+.appportrait_Draggable:is(:hover, :has(:focus-visible)) { --mc-grow: scale(1.05); z-index: 2; }
 .appportrait_Draggable .appportrait_LibraryItemBox { position: relative; border: 0 !important; border-radius: 10px !important; box-shadow: none !important; filter: none !important; transform: var(--mc-grow) !important; transform-style: flat !important; transition: transform var(--mc-ease) !important; }
 .appportrait_LibraryItemBox .libraryassetimage_Container { border-radius: 10px !important; overflow: hidden; }
 /* Steam clips whatever a cover draws outside itself, so shadow and ring are two layers behind it that only fade. */
 .appportrait_Draggable::before, .appportrait_Draggable::after { content: ""; position: absolute; inset: 0; border-radius: 10px; pointer-events: none; transform: var(--mc-grow); transition: transform var(--mc-ease), opacity .24s ease; }
 .appportrait_Draggable::before { box-shadow: 0 4px 12px #0006; }
 .appportrait_Draggable::after { z-index: -1; box-shadow: 0 0 0 2px var(--mc-accent-text), 0 18px 38px 2px #000c; opacity: 0; }
-.appportrait_Draggable:hover::after { opacity: 1; }
+.appportrait_Draggable:is(:hover, :has(:focus-visible))::after { opacity: 1; }
+.appportrait_LibraryItemBox:focus-visible { outline: none !important; }
+html.mica-keys :is(.appportrait_Draggable, .allcollections_Collection) { pointer-events: none; }
 .appportrait_Draggable { isolation: isolate; }
 .appportrait_LibraryItemBoxShine { display: none !important; }
 
@@ -41,4 +44,4 @@
 .appportraithover_GameUpdatedCircle { box-shadow: none !important; background: var(--mc-accent-text) !important; }
 .appportraithover_DownloadStatus { width: calc(100% - 28px) !important; border-radius: 10px !important; background: #ffffff0f !important; }
 
-@media (prefers-reduced-motion: reduce) { .appportrait_Draggable, .appportrait_Draggable *, .appportrait_Draggable::before, .appportrait_Draggable::after, .appportraithover_AppPortraitHover { transition: none !important; animation: none !important; } .appportrait_Draggable:hover { --mc-grow: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .appportrait_Draggable, .appportrait_Draggable *, .appportrait_Draggable::before, .appportrait_Draggable::after, .appportraithover_AppPortraitHover { transition: none !important; animation: none !important; } .appportrait_Draggable:is(:hover, :has(:focus-visible)) { --mc-grow: scale(1); } }

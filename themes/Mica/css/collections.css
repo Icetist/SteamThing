@@ -4,8 +4,8 @@
 .allcollections_Rule, .collectionview_Rule { visibility: hidden; }
 .allcollections_Grid { gap: 16px !important; }
 
-.allcollections_Collection { border: 0 !important; border-radius: 14px !important; overflow: hidden; background: var(--mc-card) !important; box-shadow: 0 4px 14px #0005 !important; transition: transform .28s cubic-bezier(.2,.8,.2,1), box-shadow .28s ease !important; }
-.allcollections_Collection:hover { transform: translateY(-4px); box-shadow: 0 0 0 2px var(--mc-accent-text), 0 14px 30px #000a !important; }
+.allcollections_Collection { --mc-tile: 1; border: 0 !important; border-radius: 14px !important; overflow: hidden; background: var(--mc-card) !important; box-shadow: 0 4px 14px #0005 !important; transition: transform .28s cubic-bezier(.2,.8,.2,1), box-shadow .28s ease !important; }
+.allcollections_Collection:is(:hover, :focus-visible) { outline: none !important; transform: translateY(-4px); box-shadow: 0 0 0 2px var(--mc-accent-text), 0 14px 30px #000a !important; }
 .allcollections_CollectionBG { display: none !important; }
 .allcollections_CollectionImage { inset: 0 !important; width: 100% !important; height: 100% !important; border-radius: inherit !important; overflow: hidden; }
 .allcollections_CollectionImage::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#0000 30%, #000000b3 72%, #000000e6); }
@@ -48,4 +48,4 @@
 /* A 50 px blur behind every single cover */
 .appgrid_LibraryImageBackgroundGlow { display: none !important; }
 
-@media (prefers-reduced-motion: reduce) { .allcollections_Collection { transition: none !important; } .allcollections_Collection:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .allcollections_Collection { transition: none !important; } .allcollections_Collection:is(:hover, :focus-visible) { transform: none; } }
