@@ -72,7 +72,6 @@ html.mica-ambient .sharedappdetailsheader_ImgContainer { -webkit-mask-image: lin
 .DialogButton { border-radius: 16px !important; }
 
 @media (prefers-reduced-motion: reduce) { #mica-ambient canvas { transition: none !important; } }
-.appactivityday_PartnerEventFeaturedHeader { background: transparent !important; border: 0 !important; padding-top: 6px; }
 .appdetailsplaysection_GameStatsSection { background: var(--mc-card); border-radius: 23px; flex: 0 1 auto !important; width: auto !important; }
 
 /* News cards: one calm surface, no blurred copies */
@@ -91,11 +90,19 @@ html.mica-ambient .sharedappdetailsheader_ImgContainer { -webkit-mask-image: lin
 /* Same inner margin on every card, so nothing touches the sides */
 html { --mc-inset: 18px; }
 .appdetailsactivitysection_ActivityFeedContainer:not(.appdetailsactivitysection_Rollup) .appdetailssection_Body { padding: 4px var(--mc-inset) 16px !important; box-sizing: border-box; }
-.appactivityday_PartnerEventFeaturedHeader { height: auto !important; padding: 14px var(--mc-inset) 4px !important; }
+.appactivityday_PartnerEventFeaturedHeader { background: transparent !important; border: 0 !important; height: auto !important; padding: 18px var(--mc-inset) 4px !important; color: var(--mc-text) !important; font-size: 15px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; }
+.appactivityday_PartnerEventType, .appactivityday_PartnerEventType * { letter-spacing: 0 !important; text-transform: none !important; }
+/* The featured card starts level with the cards on its right and keeps the same distance to the next one. */
+.appdetailsactivitysection_Rollup > .appdetailssection_AppDetailsSectionContainer { margin: 0 10px 14px !important; }
 .appactivityday_PartnerEventFeatured .appactivityday_PartnerEventMediumImage_Container { padding-inline: calc(var(--mc-inset) - 12px) !important; box-sizing: border-box; }
 /* The "..." of a hidden loading text in the game list otherwise makes the whole window restyle 60 times a second. */
 .gamelistbar_Container *::after { animation: none !important; }
-.appdetailssection_RightColumnSection .appdetailssection_Body { padding-inline: 8px !important; box-sizing: border-box; }
+.appdetailssection_RightColumnSection :is(.appdetailssection_Body:not(.appdetailsprimarylinkssection_LinksSectionBody), .appdetailssection_Highlight) { padding-inline: var(--mc-inset) !important; box-sizing: border-box; }
+.appdetailssection_RightColumnSection .appdetailsbutton_BottomRight { margin-right: 0 !important; }
+/* Two buttons share a line there, such as the ones of the Workshop. */
+.appdetailssection_RightColumnSection .appdetailsbutton_AppDetailsButton { padding-inline: 10px !important; font-size: 12px !important; white-space: nowrap; }
+.appdetailscommunityfeed_InnerContainer { padding-inline: var(--mc-inset) !important; box-sizing: border-box; }
+.appdetailscommunityfeed_CommunityContentContainer, .appdetailscommunityfeed_CommunityContentContainer > .appdetailscommunityfeed_HeaderStyles { background-image: none !important; border-image: none !important; box-shadow: none !important; }
 
 /* Title bar: round buttons, no boxes */
 .titlebarcontrols_NotificationsButton, .titlebarcontrols_AnnouncementsButton, .titlebarcontrols_SoundtrackControls { width: 34px !important; height: 34px !important; padding: 0 !important; display: grid !important; place-items: center; border: 0 !important; outline: 0; border-radius: 50% !important; box-shadow: none !important; transition: background .18s ease; }

@@ -44,7 +44,6 @@
 .appactivityday_AppActivityDate { color: var(--mc-text-2) !important; text-transform: none !important; letter-spacing: 0 !important; }
 .appdetailsachievementssection_AchievementProgress, .appdetailsachievementssection_SingleAchievementProgressBar { background: var(--mc-accent) !important; }
 .appdetailstradingcardssection_Container { background: transparent !important; }
-.appactivityday_PartnerEventFeaturedHeader { background: var(--mc-accent) !important; }
 .appactivityday_PartnerEventFeatured, .appactivityday_PartnerEventFeatured::before, .appactivityday_PartnerEventFeatured::after, .appactivityday_PartnerEventFeatured > *, .appactivityday_PartnerEventLargeUpdate > * { border-color: transparent !important; outline: 0 !important; }
 .appactivityday_Event.appactivityday_PartnerEventLargeUpdate, .appactivityday_PartnerEventLargeImage_Container, .appactivityday_PartnerEventMediumImage_Container { background: var(--mc-card) !important; border-color: transparent !important; }
 .appactivityday_LeftSideMajorUpdateBar { background: transparent !important; }
@@ -53,17 +52,14 @@
 /* Achievement bars: Steam gives this part no readable name. */
 .appdetailssection_AppDetailsSectionContainer ._3WOeX9PHv29FSw4EKlG77h { background: var(--mc-accent) !important; }
 
-/* One card per section, with its title inside. */
-.appdetailssection_AppDetailsSection:has(> .appdetailssectionheader_SectionHeader) { background: var(--mc-card) !important; border: 1px solid #ffffff0a; border-radius: var(--mc-r); margin: 0 10px 14px !important; padding: 0 !important; overflow: hidden; }
-/* Steam makes the screenshots card as wide as its column, so it stuck out past the others. */
-.appdetailssection_AppDetailsSection.appdetailsscreenshotssection_ScreenshotsSection { width: auto !important; }
+/* One card per section, with its title inside. Steam makes some as wide as their column, which with a margin sticks out past the others. */
+.appdetailssection_AppDetailsSection:has(> .appdetailssectionheader_SectionHeader) { width: auto !important; background: var(--mc-card) !important; border: 1px solid #ffffff0a; border-radius: var(--mc-r); margin: 0 10px 14px !important; padding: 0 !important; overflow: hidden; }
 .appdetailssection_AppDetailsSection > .appdetailssectionheader_SectionHeader { padding: 12px 16px !important; margin: 0 !important; border-bottom: 1px solid #ffffff0d; }
 .appdetailssection_AppDetailsSection:has(> .appdetailssectionheader_SectionHeader) > .appdetailssection_AppDetailsSectionContainer { margin: 0 !important; width: auto !important; }
 .appdetailssection_AppDetailsSection:has(> .appdetailssectionheader_SectionHeader) .appdetailssection_Body, .appdetailssection_AppDetailsSection:has(> .appdetailssectionheader_SectionHeader) .appdetailssection_Highlight { background: transparent !important; border: 0 !important; margin: 0 !important; width: auto !important; }
 .appdetailsplaysection_GameStatIcon svg { filter: grayscale(1); }
 .appdetailsheader_InCollection { background: #0000004d !important; border-color: #ffffff1a !important; border-radius: 4px; }
 .appdetailssection_AppDetailsSectionContainer, .appactivityday_Event, .appactivityday_PartnerEvent { border-image: none !important; }
-.appactivityday_PartnerEventFeaturedHeader { background: #ffffff0a !important; color: var(--mc-text-2) !important; font-size: 12px !important; border-bottom: 1px solid #ffffff0d; }
 .appdetailsachievementssection_HighlightDiv svg { filter: grayscale(1); }
 /* Steam's blurred picture slides down behind the page while scrolling; keep it to the strip under the header. */
 .appdetailsoverview_Container { background: linear-gradient(transparent 120px, var(--mc-page) 240px) !important; }
