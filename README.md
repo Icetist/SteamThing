@@ -24,28 +24,44 @@ It is a single Rust executable that talks to Steam through Steam's own remote de
 
 ## Installation
 
-There are no prebuilt binaries yet, so you need [Rust](https://rustup.rs) with the MSVC toolchain.
+There are no prebuilt binaries yet, so you have to build it. You need Git, [Rust](https://rustup.rs) and the Visual Studio C++ build tools. This installs all three, so leave out what you already have:
+
+```powershell
+winget install -e --id Git.Git
+winget install -e --id Rustlang.Rustup
+winget install -e --id Microsoft.VisualStudio.2022.BuildTools --override "--wait --passive --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+```
+
+If you've never opened Steam on this PC, open it and sign in once.
 
 If you use Millennium, close Steam and turn it off first by renaming `wsock32.dll` in the Steam folder and `version.dll` in both `bin\cef\cef.win64` and `bin\cef\cef.win7x64`. Steam's debugging port stays closed while the first one is loaded. If you leave the other two, Steam waits about half a second for every local file it opens.
+
+Open a new PowerShell window, so that it finds the tools, then build SteamThing and put it in a folder of its own:
 
 ```powershell
 git clone https://github.com/Icetist/SteamThing
 cd SteamThing
-cargo build --release
-Set-Alias steamthing .\target\x86_64-pc-windows-msvc\release\steamthing.exe
-steamthing setup
+cargo build --release --locked
+
+$dir = "$env:LOCALAPPDATA\Programs\SteamThing"
+New-Item -ItemType Directory -Force $dir | Out-Null
+Copy-Item target\x86_64-pc-windows-msvc\release\steamthing.exe $dir
+Set-Alias steamthing "$dir\steamthing.exe"
+steamthing setup | Out-Host
 ```
 
-Restart Steam once, then start `steamthing`. It has no window and no tray icon. It waits for Steam, and connects when Steam opens.
+`Out-Host` makes PowerShell wait until setup is done. The alias lasts until you close the window.
 
 To use the theme and plugins from this repo, copy them over and turn on the ones you want:
 
 ```powershell
-Copy-Item -Recurse themes\* $env:APPDATA\SteamThing\themes
-Copy-Item -Recurse plugins\* $env:APPDATA\SteamThing\plugins
+Copy-Item -Recurse -Force themes\* $env:APPDATA\SteamThing\themes
+Copy-Item -Recurse -Force plugins\* $env:APPDATA\SteamThing\plugins
 steamthing theme on Mica
 steamthing plugin on big-picture
 ```
+
+Restart Steam once with Steam > Exit, because closing its window leaves it running. Then start `steamthing`. It has no window and no tray icon. It waits for Steam, and connects when Steam opens.
 
 ## Usage
 
@@ -125,6 +141,7 @@ Plugin settings, including API keys, are stored unencrypted in `%APPDATA%\SteamT
 cargo build --release
 cargo test --target-dir target/test
 node tests/e2e.mjs
+node tests/commands.mjs
 node tests/library-first.mjs
 node tests/big-picture-store.mjs
 node tests/shortcut.mjs
