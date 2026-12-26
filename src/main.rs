@@ -97,6 +97,7 @@ fn serve(p: Paths, port: u16, isolated: bool) -> io::Result<()> {
     let too_big = std::fs::metadata(&log).is_ok_and(|m| m.len() > MAX_LOG);
     let file = if too_big { File::create(&log)? } else { File::options().create(true).append(true).open(&log)? };
     let _ = LOG.set(Mutex::new(file));
+    win::detach_console();
     if let Err(e) = p.setup() { log!("setup: {e}"); }
     let (tx, rx) = mpsc::channel();
     win::watch(&p.root, tx.clone())?;

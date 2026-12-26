@@ -81,7 +81,10 @@ pub fn first_instance() -> bool {
     unsafe { !CreateMutexW(null(), 0, wide("Local\\SteamThing").as_ptr()).is_null() && GetLastError() != ERROR_ALREADY_EXISTS }
 }
 
+/// Lets the terminal commands print to the window they were typed in.
 pub fn attach_console() { unsafe { AttachConsole(ATTACH_PARENT_PROCESS); } }
+/// Windows ends every process attached to a console when its window closes, so the background copy lets go.
+pub fn detach_console() { unsafe { FreeConsole(); } }
 
 /// Blocks on change notifications and reports each burst once.
 pub fn watch(root: &Path, tx: Sender<Msg>) -> io::Result<()> {
