@@ -75,6 +75,10 @@ When you write your own CSS, use readable class names like `.steamdesktop_TopBar
 
 A black desktop theme with a slim side rail. Open a game's page, or rest the pointer on its cover, and its art fades in behind the window. A collection goes round the art of its most played games. The arrow keys walk over the covers in the library and in your collections, and `Enter` opens the selected one. The settings panel has options for the shade, accent color, corner radius and rail labels, and for bringing back What's New and the Add shelf button, which are hidden by default.
 
+The rail also lists the installed games you played last. Click one for its page, double-click to play; a green dot means it's running. Below them are the number of friends online, which turns green when someone is in a game, and a ring around the download button that fills up as the download goes. Right-click that button to pause or resume. Resting on Store, Library, Community or Activity opens Steam's own menu for it, and right-clicking opens it straight away.
+
+The store and the community pages get the same black look, with the game's art behind the top of its store page.
+
 ### big-picture
 
 Replaces Big Picture with one row of covers over the selected game's art. It has its own pages for details, trailers, screenshots, achievements, friends' activity, news and the store, and it plays its own startup movie.
@@ -133,11 +137,13 @@ cargo build --release
 cargo test --target-dir target/test
 node tests/e2e.mjs
 node tests/library-first.mjs
+node tests/big-picture-store.mjs
 node tests/shortcut.mjs
 node tests/square-art.mjs
 node tests/page-plugins.mjs
 node tests/mica-background.mjs
 node tests/mica-keys.mjs
+node tests/mica-rail.mjs
 ```
 
 The end-to-end test starts headless Chrome as a stand-in for Steam, so it needs Chrome and Node 22 or later. Steam itself can stay closed.

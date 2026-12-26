@@ -39,7 +39,9 @@ html body { background: var(--mc-chrome) !important; color: var(--mc-text); }
 .title-area-icon:hover { background: var(--mc-hover) !important; }
 .title-area-icon.closeButton:hover { background: #c42b1c !important; }
 
-html.mica-rail .steamdesktop_SuperNavBar { display: none !important; }
+/* Steam only opens the menus of this bar next to a button that is laid out, so it is unseen instead of gone. */
+html.mica-rail .steamdesktop_SuperNavBar { position: fixed !important; width: 0 !important; height: 0 !important; overflow: hidden; visibility: hidden !important; pointer-events: none !important; }
+html.mica-rail .steamdesktop_SuperNavBar .supernav_SuperNav > div { position: fixed; width: 0 !important; height: 0 !important; min-width: 0 !important; margin: 0 !important; padding: 0 !important; }
 html.mica-rail .steamdesktop_TitleBar .steamdesktop_RootMenuBar { padding-left: 42px !important; }
 html.mica-rail .steamdesktop_ContentFrame { margin-left: var(--mc-rail) !important; background: var(--mc-page); border-radius: var(--mc-r) 0 0 0; }
 html.mica-rail .bottombar_BottomBarContainer { margin-left: var(--mc-rail) !important; }
@@ -65,7 +67,17 @@ html.mica-rail .steamdesktop_LocalContentContainer .steamdesktop_URLBarReplaceme
 #mica-rail button[aria-current] span { display: none; }
 #mica-rail button[aria-current] svg { stroke: var(--mc-accent-text); }
 #mica-rail button[aria-current]::before { content: ""; position: absolute; left: 0; height: 22px; width: 3px; border-radius: 2px; background: var(--mc-accent-text); }
-#mica-rail button:last-child { margin-top: auto; }
+#mica-games { flex: 1 1 0; min-height: 0; display: flex; flex-flow: column wrap; align-content: flex-start; gap: inherit; overflow: hidden; }
+#mica-games:not(:empty) { border-top: 1px solid var(--mc-line); margin-top: 4px; padding-top: 10px; }
+#mica-games button { width: 100%; font-size: 15px; font-weight: 600; }
+#mica-games img { width: 26px; height: 26px; border-radius: 7px; }
+#mica-games [data-running]::after { content: ""; position: absolute; right: 6px; bottom: 6px; width: 8px; height: 8px; border-radius: 50%; background: #8cd61d; box-shadow: 0 0 0 2px var(--mc-chrome); }
+#mica-rail b { position: absolute; top: 5px; right: 3px; min-width: 16px; height: 16px; box-sizing: border-box; padding: 0 4px; border-radius: 8px; background: var(--mc-raised-hi); box-shadow: 0 0 0 2px var(--mc-chrome); font: 600 10px/16px var(--mc-font); text-align: center; color: var(--mc-text); }
+#mica-rail b:empty { display: none; }
+#mica-rail b[data-playing] { background: #8cd61d; color: #0c1400; }
+#mica-rail [data-download]::after { content: ""; position: absolute; width: 38px; height: 38px; border-radius: 50%; background: conic-gradient(var(--mc-accent-text) var(--done), #ffffff1f 0); -webkit-mask: radial-gradient(farthest-side, #0000 calc(100% - 2.5px), #000 calc(100% - 2px)); }
+#mica-rail [data-download="paused"]::after { filter: grayscale(1); }
+#mica-rail [data-download] svg { width: 17px; height: 17px; }
 #mica-back { position: fixed; left: 8px; top: calc((var(--mc-top) - 32px) / 2); width: 34px; height: 32px; display: grid; place-items: center; border-radius: 4px; z-index: 21; }
 #mica-back:hover { background: var(--mc-hover); }
 #mica-back svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
