@@ -24,44 +24,28 @@ It is a single Rust executable that talks to Steam through Steam's own remote de
 
 ## Installation
 
-There are no prebuilt binaries yet, so you have to build it. You need Git, [Rust](https://rustup.rs) and the Visual Studio C++ build tools. This installs all three, so leave out what you already have:
-
-```powershell
-winget install -e --id Git.Git
-winget install -e --id Rustlang.Rustup
-winget install -e --id Microsoft.VisualStudio.2022.BuildTools --override "--wait --passive --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
-```
-
 If you've never opened Steam on this PC, open it and sign in once.
 
 If you use Millennium, close Steam and turn it off first by renaming `wsock32.dll` in the Steam folder and `version.dll` in both `bin\cef\cef.win64` and `bin\cef\cef.win7x64`. Steam's debugging port stays closed while the first one is loaded. If you leave the other two, Steam waits about half a second for every local file it opens.
 
-Open a new PowerShell window, so that it finds the tools, then build SteamThing and put it in a folder of its own:
+Then paste this into PowerShell. It downloads the [latest release](https://github.com/Icetist/SteamThing/releases/latest), sets it up, and turns on the Mica theme and the new Big Picture:
 
 ```powershell
-git clone https://github.com/Icetist/SteamThing
-cd SteamThing
-cargo build --release --locked
-
 $dir = "$env:LOCALAPPDATA\Programs\SteamThing"
 New-Item -ItemType Directory -Force $dir | Out-Null
-Copy-Item target\x86_64-pc-windows-msvc\release\steamthing.exe $dir
+curl.exe -L -o "$dir\SteamThing.zip" https://github.com/Icetist/SteamThing/releases/latest/download/SteamThing.zip
+tar.exe -xf "$dir\SteamThing.zip" -C $dir
 Set-Alias steamthing "$dir\steamthing.exe"
 steamthing setup | Out-Host
-```
-
-`Out-Host` makes PowerShell wait until setup is done. The alias lasts until you close the window.
-
-To use the theme and plugins from this repo, copy them over and turn on the ones you want:
-
-```powershell
-Copy-Item -Recurse -Force themes\* $env:APPDATA\SteamThing\themes
-Copy-Item -Recurse -Force plugins\* $env:APPDATA\SteamThing\plugins
+Copy-Item -Recurse -Force "$dir\themes\*" $env:APPDATA\SteamThing\themes
+Copy-Item -Recurse -Force "$dir\plugins\*" $env:APPDATA\SteamThing\plugins
 steamthing theme on Mica
 steamthing plugin on big-picture
 ```
 
 Restart Steam once with Steam > Exit, because closing its window leaves it running. Then start `steamthing`. It has no window and no tray icon. It waits for Steam, and connects when Steam opens.
+
+The `steamthing` alias lasts until you close PowerShell. To update later, quit SteamThing, paste the same commands and start it again.
 
 ## Usage
 
@@ -137,6 +121,15 @@ Plugin settings, including API keys, are stored unencrypted in `%APPDATA%\SteamT
 
 ## Building and testing
 
+You need [Rust](https://rustup.rs) and the Visual Studio C++ build tools:
+
+```powershell
+winget install -e --id Rustlang.Rustup
+winget install -e --id Microsoft.VisualStudio.2022.BuildTools --override "--wait --passive --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+```
+
+Open a new PowerShell window so that it finds them. `cargo build --release` puts the program in `target\x86_64-pc-windows-msvc\release`. To use your own build, copy it over the one in `%LOCALAPPDATA%\Programs\SteamThing`.
+
 ```powershell
 cargo build --release
 cargo test --target-dir target/test
@@ -155,3 +148,5 @@ node tests/mica-rail.mjs
 The end-to-end test starts headless Chrome as a stand-in for Steam, so it needs Chrome and Node 22 or later. Steam itself can stay closed.
 
 `node tests/preview-big-picture.mjs serve` opens the Big Picture interface with made-up games, which is handy when you're working on it. `steamthing bench` times loading and applying the themes you have on.
+
+`node scripts/package.mjs` builds the zip for a release from the last commit.
