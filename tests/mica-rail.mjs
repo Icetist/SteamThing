@@ -1,25 +1,22 @@
 // The side rail, in headless Chrome: node tests/mica-rail.mjs [folder for pictures]
 import assert from 'node:assert/strict'; import test, { after, before } from 'node:test'; import { open, read, wait } from './headless.mjs';
-// A stand-in for Steam: its history, games, friends, downloads, and the bar with the menus, inside something that shifts it.
+// A stand-in for Steam: its history, friends, downloads, and the bar with the menus, inside something that shifts it.
 const page = `<!doctype html><style>${['css/colors.css', 'css/frame.css', 'css/glass.css'].map(read).join('')}
 body { margin: 0; height: 100vh; background: #000 } #shift { transform: translate(120px, 9px); width: 300px }</style>
 <body><div id="shift"><div class="steamdesktop_SuperNavBar"><div class="supernav_SuperNav"><svg><path d="M9.75467 6.5L5"/></svg><svg><path d="M9.75467 6.5L5"/></svg><div>Store</div><div>Library</div><div>Community</div><div>Me</div></div></div></div><script>
 window.observers = 0; window.MutationObserver = class { constructor() { observers++; } observe() {} disconnect() {} };
 window.timers = 0; const later = window.setTimeout; window.setTimeout = (f, ms, ...a) => { timers++; return later(f, ms, ...a); };
 window.done = []; const list = () => { const subs = new Set(); return { subs, Register(f) { subs.add(f); return { Unregister: () => subs.delete(f) }; }, native(f) { subs.add(f); return { unregister: () => subs.delete(f) }; }, send(v) { for (const f of subs) f(v); } }; };
-window.sessions = list(); window.downloads = list(); window.persona = list(); window.playing = list(); window.routes = new Set();
-const app = (appid, rt_last_time_played, installed = true) => ({ appid, display_name: 'Game ' + appid, rt_last_time_played, installed, GetGameID: () => 'id' + appid });
-window.library = [app(1, 10), app(2, 90), app(3, 50), app(4, 99, false), app(5, 0), ...[6, 7, 8, 9, 10].map((n) => app(n, n))];
+window.downloads = list(); window.persona = list(); window.playing = list(); window.routes = new Set();
 window.friends = [{ display_name: 'Ada', persona: {} }, { display_name: 'Bo', persona: {} }];
 const move = (path, state, how = 'push') => { hist.location = { pathname: path, state }; done.push(how + ' ' + path); for (const f of routes) f(); };
 window.hist = { location: { pathname: '/library/home' }, push: (p) => move(p), goBack: () => done.push('back'), goForward: () => done.push('forward'), listen(f) { routes.add(f); return () => routes.delete(f); } };
 window.browse = (strURL) => move('/browser/', { strURL });
 window.opener = {
   MainWindowBrowserManager: { m_history: hist, m_URL: '', ActivateTab: (t) => browse(t === 'store' ? 'https://store.steampowered.com/' : 'https://steamcommunity.com/'), ShowURL: browse },
-  collectionStore: { localGamesCollection: { get allApps() { return library; } } }, SteamUIStore: { RunningApps: [] },
-  appStore: { GetIconURLForApp: (a) => a.appid === 3 ? null : 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><rect width="9" height="9" fill="hsl(' + a.appid * 47 + ' 60% 45%)"/></svg>'), GetAppOverviewByAppID: (id) => library.find((a) => a.appid === id) },
+  appStore: { GetAppOverviewByAppID: (id) => ({ display_name: 'Game ' + id }) },
   g_FriendsUIApp: { FriendStore: { get online_friends() { return friends; }, AddPersonaStateChangedCallback: (f) => persona.Register(f), AddPlayerGameChangedCallback: (f) => playing.Register(f) } },
-  SteamClient: { URL: { ExecuteSteamURL: (u) => done.push(u) }, Apps: { RunGame: (...a) => done.push('run ' + a.join()) }, GameSessions: { RegisterForAppLifetimeNotifications: (f) => sessions.native(f) },
+  SteamClient: { URL: { ExecuteSteamURL: (u) => done.push(u) },
     Downloads: { RegisterForDownloadOverview: (f) => downloads.native(f), EnableAllDownloads: (on, id) => done.push('downloads ' + on + ' ' + id) } },
 };
 window.menus = [...document.querySelectorAll('.supernav_SuperNav > div')];
@@ -34,31 +31,16 @@ const did = async (what) => { await chrome.js(`done.length = 0; ${what}`); retur
 const b = (name) => `document.querySelector('#mica-rail [data-page="${name}"]')`;
 const point = async (name) => { const [x, y] = await chrome.js(`(() => { const r = ${b(name)}.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`); await chrome.move(x, y); };
 const rightClick = (name) => did(`${b(name)}.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))`);
-const shownGames = () => chrome.js("[...document.querySelectorAll('#mica-games button')].map((b) => b.dataset.page + (b.hasAttribute('data-running') ? '!' : '')).join()");
 
 test('the current page is marked, the most specific one', async () => {
   assert.equal(await at(), 'library');
   for (const [go, expected] of [["hist.push('/library/collections')", 'collections'], ["browse('https://store.steampowered.com/app/1/')", 'store'], ["browse('https://steamcommunity.com/market/')", 'market'], ["browse('https://steamcommunity.com/id/me/home/')", 'activity'],
-    ["browse('https://steamcommunity.com/discussions/')", 'community'], ["hist.push('/library/downloads')", 'downloads'], ["hist.push('/library/app/2')", '2'], ["hist.push('/library/app/77')", 'library']]) { await chrome.js(go); assert.equal(await at(), expected, go); }
+    ["browse('https://steamcommunity.com/discussions/')", 'community'], ["hist.push('/library/downloads')", 'downloads'], ["hist.push('/library/app/77')", 'library']]) { await chrome.js(go); assert.equal(await at(), expected, go); }
 });
 test('it stays still while the page changes', async () => {
   await wait(300);
   const quiet = await chrome.js(`(async () => { const before = timers; for (let i = 0; i < 500; i++) document.body.append(document.createElement('i')); document.querySelectorAll('i').forEach((e) => e.remove()); await new Promise((r) => later(r, 400)); return [observers, timers - before]; })()`);
   assert.deepEqual(quiet, [0, 0]);
-});
-test('it lists the installed games played last, and opens and starts them', async () => {
-  assert.equal(await shownGames(), '2,3,1,10,9,8');
-  assert.equal(await chrome.js(`${b(3)}.textContent + ${b(2)}.querySelectorAll('img').length`), 'G1');
-  assert.deepEqual(await did(`${b(2)}.click()`), ['push /library/app/2']);
-  assert.deepEqual(await did(`${b(2)}.click(); ${b(2)}.dispatchEvent(new MouseEvent('dblclick'))`), ['run id2,,-1,500'], 'a second click does not fill the history');
-});
-test('a running game comes first with a mark, and stays first when it ends', async () => {
-  await chrome.js('sessions.send({ unAppID: 8, bRunning: true })');
-  assert.equal(await shownGames(), '8!,2,3,1,10,9');
-  assert.deepEqual(await did(`${b(8)}.dispatchEvent(new MouseEvent('dblclick'))`), []);
-  await chrome.shot('rail');
-  await chrome.js('sessions.send({ unAppID: 8, bRunning: false })');
-  assert.equal(await shownGames(), '8,2,3,1,10,9');
 });
 test("Steam's own menus open next to their button", async () => {
   const top = await chrome.js(`Math.round(${b('community')}.getBoundingClientRect().top)`), right = await chrome.js(`Math.round(${b('community')}.getBoundingClientRect().right)`);
@@ -93,19 +75,18 @@ test('downloads: a ring, and the right button pauses and resumes', async () => {
   assert.deepEqual(await rightClick('downloads'), ['downloads false 0']);
   await chrome.js('load({ paused: true })'); assert.equal(await ring(), 'paused 42%');
   assert.deepEqual(await rightClick('downloads'), ['downloads true 0']);
-  await chrome.js("library.push({ appid: 11, display_name: 'New', rt_last_time_played: 1000, installed: true }); load({ update_appid: 0 })");
+  await chrome.js('load({ update_appid: 0 })');
   assert.equal((await ring()).split(' ')[0], 'undefined');
-  assert.equal(await shownGames(), '8,11,2,3,1,10', 'a finished download may have brought a game');
 });
 test('back, and forward with the right button', async () => {
   assert.deepEqual(await did("document.querySelector('#mica-back').click(); document.querySelector('#mica-back').dispatchEvent(new MouseEvent('contextmenu', { cancelable: true }))"), ['back', 'forward']);
 });
 test('a new copy takes over and gives every event back', async () => {
-  const counts = "[routes.size, ...[sessions, downloads, persona, playing].map((l) => l.subs.size)].join()";
-  assert.equal(await chrome.js(counts), '1,1,1,1,1');
+  const counts = "[routes.size, ...[downloads, persona, playing].map((l) => l.subs.size)].join()";
+  assert.equal(await chrome.js(counts), '1,1,1,1');
   await chrome.js(`(() => { const s = document.createElement('script'); s.textContent = '{' + ${JSON.stringify(read('rail.js')).replace(/</g, '\\u003c')} + '}'; document.body.append(s); })()`);
-  assert.equal(await chrome.js(counts), '1,1,1,1,1'); assert.equal(await chrome.js("document.querySelectorAll('#mica-rail').length"), 1);
-  await chrome.js("delete opener.g_FriendsUIApp; opener.SteamClient.GameSessions = undefined; { const s = document.createElement('script'); s.textContent = '{' + document.scripts[document.scripts.length - 1].textContent.slice(1, -1) + '}'; document.body.append(s); }");
-  assert.equal(await chrome.js(counts), '1,0,1,0,0', 'what is left still works');
-  await chrome.js('micaRail.abort()'); assert.equal(await chrome.js(counts), '0,0,0,0,0');
+  assert.equal(await chrome.js(counts), '1,1,1,1'); assert.equal(await chrome.js("document.querySelectorAll('#mica-rail').length"), 1);
+  await chrome.js("delete opener.g_FriendsUIApp; { const s = document.createElement('script'); s.textContent = '{' + document.scripts[document.scripts.length - 1].textContent.slice(1, -1) + '}'; document.body.append(s); }");
+  assert.equal(await chrome.js(counts), '1,1,0,0', 'what is left still works');
+  await chrome.js('micaRail.abort()'); assert.equal(await chrome.js(counts), '0,0,0,0');
 });

@@ -75,7 +75,7 @@ When you write your own CSS, use readable class names like `.steamdesktop_TopBar
 
 A black desktop theme with a slim side rail. Open a game's page, or rest the pointer on its cover, and its art fades in behind the window. A collection goes round the art of its most played games. The arrow keys walk over the covers in the library and in your collections, and `Enter` opens the selected one. The settings panel has options for the shade, accent color, corner radius and rail labels, and for bringing back What's New and the Add shelf button, which are hidden by default.
 
-The rail also lists the installed games you played last. Click one for its page, double-click to play; a green dot means it's running. Below them are the number of friends online, which turns green when someone is in a game, and a ring around the download button that fills up as the download goes. Right-click that button to pause or resume. Resting on Store, Library, Community or Activity opens Steam's own menu for it, and right-clicking opens it straight away.
+The rail also shows the number of friends online, which turns green when someone is in a game, and a ring around the download button that fills up as the download goes. Right-click that button to pause or resume. Resting on Store, Library, Community or Activity opens Steam's own menu for it, and right-clicking opens it straight away.
 
 The store and the community pages get the same black look, with the game's art behind the top of its store page.
 

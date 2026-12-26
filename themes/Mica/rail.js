@@ -11,7 +11,7 @@ const ICONS = {
   friends: 'M5.500 5h13A1.500 1.500 0 0 1 20 6.500v8a1.500 1.500 0 0 1-1.500 1.500H11l-5 4v-4h-.5A1.500 1.500 0 0 1 4 14.500v-8A1.500 1.500 0 0 1 5.500 5M8.500 10.500h7',
   downloads: 'M12 4v11M7 11l5 5 5-5M5 20h14',
 };
-const MAX_GAMES = 6, MENU_DELAY = 300, MENU_GAP = 6, COUNT_DELAY = 1000, LAUNCH_FROM_LIBRARY = 500, THIS_PC = '0';
+const MENU_DELAY = 300, MENU_GAP = 6, COUNT_DELAY = 1000, THIS_PC = '0';
 const COMMUNITY = 'https://steamcommunity.com';
 
 const host = () => { for (const w of [window, window.opener]) try { if (w?.MainWindowBrowserManager) return w; } catch {} };
@@ -56,13 +56,12 @@ const button = (name, act) => {
 const onRightClick = (b, act) => b.addEventListener('contextmenu', (e) => { e.preventDefault(); act(); });
 
 /* Where we are */
-let rail, games, shown;
+let rail, shown;
 function mark() {
   const { pathname: path = '', state } = manager()?.m_history?.location ?? {};
   const url = path.startsWith('/library') ? '' : state?.strURL ?? manager()?.m_URL ?? '';
-  // The most specific page wins: Market and Activity are part of Community, a game is part of the library.
-  const game = /^\/library\/app\/(\d+)/.exec(path)?.[1], all = [...PAGES, ...TOOLS];
-  const now = game && games.querySelector(`[data-page="${game}"]`) ? game : (all.findLast(([name, , is]) => name !== 'community' && is(path, url)) ?? all.find(([, , is]) => is(path, url)))?.[0];
+  // The most specific page wins: Market and Activity are part of Community.
+  const all = [...PAGES, ...TOOLS], now = (all.findLast(([name, , is]) => name !== 'community' && is(path, url)) ?? all.find(([, , is]) => is(path, url)))?.[0];
   if (now === shown) return;
   shown = now;
   for (const b of rail.querySelectorAll('button')) b.dataset.page === shown ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
@@ -96,40 +95,6 @@ function addMenu(b, name) {
   keep(leave);
 }
 
-/* The games played last, the running ones first */
-const running = new Set(), ended = new Map();
-const lastPlayed = (app) => running.has(app.appid) ? Infinity : Math.max(app.rt_last_time_played ?? 0, ended.get(app.appid) ?? 0);
-const recentGames = () => [...host().collectionStore?.localGamesCollection?.allApps ?? []].filter((app) => app.installed && lastPlayed(app)).sort((a, b) => lastPlayed(b) - lastPlayed(a)).slice(0, MAX_GAMES);
-const play = (app) => running.has(app.appid) || host().SteamClient.Apps.RunGame(app.GetGameID(), '', -1, LAUNCH_FROM_LIBRARY);
-function gameButton(app) {
-  const url = host().appStore.GetIconURLForApp(app), isRunning = running.has(app.appid);
-  const b = make('button', { title: `${app.display_name}\n${isRunning ? 'Playing now' : 'Double-click to play'}`, onclick: () => go(`/library/app/${app.appid}`), ondblclick: () => play(app) },
-    url ? make('img', { src: url, alt: '', decoding: 'async', draggable: false }) : app.display_name.slice(0, 1));
-  b.dataset.page = app.appid;
-  b.toggleAttribute('data-running', isRunning);
-  b.setAttribute('aria-label', app.display_name);
-  return b;
-}
-let listed = '';
-function showGames() {
-  const now = recentGames(), key = now.map((app) => `${app.appid}${running.has(app.appid) ? '!' : ''}`).join();
-  if (key === listed) return;
-  listed = key;
-  games.replaceChildren(...now.map(gameButton));
-  shown = undefined;
-  mark();
-}
-// Steam opens this window before it has read the library.
-const firstGames = (delay) => { showGames(); if (!listed && delay < 60000 && !life.signal.aborted) setTimeout(firstGames, delay, delay * 2); };
-function followGames() {
-  for (const app of host().SteamUIStore?.RunningApps ?? []) running.add(app.appid);
-  follow(host().SteamClient.GameSessions.RegisterForAppLifetimeNotifications(({ unAppID, bRunning }) => {
-    if (bRunning) running.add(unAppID); else { running.delete(unAppID); ended.set(unAppID, Date.now() / 1000); }
-    showGames();
-  }));
-  firstGames(1000);
-}
-
 /* Friends: how many are online, green while one of them plays */
 const isPlaying = (friend) => friend.persona?.is_ingame;
 function followFriends(b) {
@@ -161,7 +126,6 @@ function followDownloads(b) {
   let now, drawn;
   follow(Downloads.RegisterForDownloadOverview((o) => {
     if ((o.remote_client_id ?? THIS_PC) !== THIS_PC) return;
-    if (now?.update_appid && !o.update_appid) showGames();
     now = o;
     const state = !o.update_appid ? '' : o.paused ? 'paused' : 'on', percent = Math.round(o.overall_percent_complete ?? 0), key = state && `${state} ${percent}`;
     if (key === drawn) return;
@@ -180,8 +144,7 @@ function followDownloads(b) {
 function build() {
   document.querySelectorAll('#mica-rail, #mica-back').forEach((e) => e.remove());
   const pages = PAGES.map(([name, act]) => button(name, act)), tools = TOOLS.map(([name, act]) => button(name, act));
-  games = make('div', { id: 'mica-games' });
-  rail = make('nav', { id: 'mica-rail', ariaLabel: 'Steam' }, ...pages, games, ...tools);
+  rail = make('nav', { id: 'mica-rail', ariaLabel: 'Steam' }, ...pages, ...tools);
   const step = (way) => () => { const h = manager().m_history; way === 'back' ? h.goBack() : h.goForward(); };
   const back = make('button', { id: 'mica-back', title: 'Back\nRight-click: forward', ariaLabel: 'Back', onclick: step('back') }, icon('back'));
   onRightClick(back, step('forward'));
@@ -192,7 +155,7 @@ function build() {
   keep(manager().m_history.listen(() => mark()));
   for (const b of pages) if (MENUS.includes(b.dataset.page)) addMenu(b, b.dataset.page);
   // Each part stands alone: if a Steam update takes one of these away, the rest of the rail still works.
-  for (const part of [followGames, () => followFriends(tools[0]), () => followDownloads(tools[1])]) try { part(); } catch (e) { console.warn('Mica rail:', e); }
+  for (const part of [() => followFriends(tools[0]), () => followDownloads(tools[1])]) try { part(); } catch (e) { console.warn('Mica rail:', e); }
 }
 
 // Without Steam's navigation objects the rail would be dead buttons, so Steam's own menu stays.
