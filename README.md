@@ -8,7 +8,6 @@ It is a single Rust executable that talks to Steam through Steam's own remote de
 * [Installation](#installation)
 * [Usage](#usage)
 * [What's in the repo](#whats-in-the-repo)
-* [Why shouldn't I use SteamThing?](#why-shouldnt-i-use-steamthing)
 * [Security](#security)
 * [Writing plugins](docs/plugins.md)
 * [Building and testing](#building-and-testing)
@@ -112,16 +111,6 @@ The first tab shows your favorites. You can point it at any collection with "Fir
 
 I would have used HowLongToBeat, but it doesn't allow apps to read its site.
 
-## Why shouldn't I use SteamThing?
-
-* You're on Linux, macOS or a Steam Deck. It only runs on Windows.
-* You depend on a Decky or Millennium plugin. Only themes load unchanged. Plugins have to be ported to [SteamThing's format](docs/plugins.md).
-* Your CSS Loader theme uses `flags`, which SteamThing ignores.
-* Your Millennium theme runs JavaScript on the store or community pages. Theme scripts only run in Steam's own windows.
-* You want something that has been used on a lot of machines. This hasn't, and controller input in the new Big Picture has had little testing.
-
-Steam updates can also break any theme or plugin that depends on how Steam is built, and that includes the ones here.
-
 ## Security
 
 SteamThing turns on Steam's remote debugging switch, the same one Decky uses. While Steam is open, any program running under your Windows account can control the Steam client through port 8080. The port isn't reachable from the network, and Steam refuses connections from browsers.
@@ -149,12 +138,3 @@ node tests/mica-rail.mjs
 The end-to-end test starts headless Chrome as a stand-in for Steam, so it needs Chrome and Node 22 or later. Steam itself can stay closed.
 
 `node tests/preview-big-picture.mjs serve` opens the Big Picture interface with made-up games, which is handy when you're working on it. `steamthing bench` times loading and applying the themes you have on.
-
-## Credits
-
-* [Selene](https://github.com/mattxslv/Selene) by mattxslv, the inspiration for the Big Picture interface. Two of the interface sounds are Selene's (MIT, see [NOTICE.md](plugins/big-picture/NOTICE.md)).
-* [Harmony](https://github.com/darklinkpower/Harmony) by darklinkpower, a Playnite theme that inspired the look of Mica
-* [Millennium](https://github.com/SteamClientHomebrew/Millennium) and [CSS Loader](https://github.com/suchmememanyskill/SDH-CssLoader), whose theme formats SteamThing reads
-* [SteamGridDB](https://www.steamgriddb.com), [IGDB](https://www.igdb.com) and [CheapShark](https://www.cheapshark.com) for the data
-
-SteamThing is not affiliated with Valve.
