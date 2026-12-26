@@ -32,5 +32,5 @@ html.contextmenu_ContextMenuPopup, .ContextMenuPopupBody { background: transpare
 .pagedsettings_PagedSettingsDialog .pagedsettings_PageListSeparator { background: var(--mc-line) !important; }
 
 ::-webkit-scrollbar { background: transparent !important; }
-::-webkit-scrollbar-thumb { background-color: #8f8f8f !important; border: 3px solid transparent !important; background-clip: padding-box !important; border-radius: 8px !important; }
-::-webkit-scrollbar-thumb:hover { background-color: #b5b5b5 !important; }
+::-webkit-scrollbar-thumb { background-color: #ffffff33 !important; border: 3px solid transparent !important; background-clip: padding-box !important; border-radius: 8px !important; }
+::-webkit-scrollbar-thumb:hover { background-color: #ffffff80 !important; }

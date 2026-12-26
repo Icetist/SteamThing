@@ -60,12 +60,10 @@
 }
 
 /* Home */
-.libraryhome_Container, .libraryhome_LibraryHome { background: var(--mc-page) !important; }
+.libraryhome_Container { background: var(--mc-page) !important; }
 .libraryhome_InnerContainer { color: var(--mc-text); }
 .libraryhome_UpdatesContainer { background: var(--mc-card) !important; border-radius: var(--mc-r); margin: 12px 18px 0; width: auto !important; }
 .libraryhome_UpdatesContainer .libraryhome_Name { font-size: 16px !important; color: var(--mc-text) !important; text-transform: none !important; letter-spacing: 0 !important; }
-.libraryhome_LibraryHomeSection .libraryhome_Rule { background: transparent !important; }
-.libraryhome_LibraryHome { background: var(--mc-card) !important; border-radius: var(--mc-r); margin: 12px 18px; padding-inline: 6px !important; }
 .libraryhomenewupdates_PartnerEventRowCapsule img { border-radius: 4px; }
 .libraryhomenewupdates_GameIcon { border-radius: 50% !important; }
 .libraryhomenewupdates_EventTime { color: var(--mc-text-3) !important; font-weight: 400 !important; }
@@ -73,17 +71,6 @@
 .libraryhomenewupdates_PartnerEventRowCapsule :has(> .libraryhomenewupdates_GameIcon) { background: var(--mc-raised); border: 1px solid var(--mc-raised-hi); border-radius: 14px; padding: 2px 10px 2px 3px; width: fit-content; max-width: 100%; height: 24px; box-sizing: border-box; align-items: center; color: var(--mc-text-2); }
 .libraryhomenewupdates_ScrollLeft, .libraryhomenewupdates_ScrollRight { background: transparent !important; }
 
-.libraryhomeshowcases_ShowcaseHeader { gap: 10px; }
-.libraryhomeshowcases_ShowcaseHeader .libraryhomeshowcases_CollectionDropDownContainer { margin-inline-start: 0 !important; }
-.libraryhomeshowcases_ShowcaseHeader .DialogDropDown { background: var(--mc-raised) !important; border: 1px solid #ffffff0d !important; border-radius: 4px !important; height: 34px !important; min-height: 34px; box-sizing: border-box; padding: 0 12px !important; display: flex; align-items: center; }
-.libraryhomeshowcases_ShowcaseHeader .DialogDropDown:hover { background: var(--mc-raised-hi) !important; }
-.libraryhomeshowcases_CollectionDropDown { align-items: center !important; margin: 0 !important; }
-.libraryhomeshowcases_CollectionDropDown .libraryhomeshowcases_DropDownLabel { color: var(--mc-text) !important; font-weight: 400 !important; font-size: 15px; }
-.libraryhomeshowcases_CollectionDropDown .libraryhomeshowcases_CountDisplay, .libraryhomeshowcases_ShowcaseHeader .libraryhomeshowcases_Count { color: var(--mc-text-3) !important; }
-.libraryhomeshowcases_ShowcaseHeader .libraryhomeshowcases_SortingDropDown { margin-inline-start: 0 !important; font-size: 13px !important; }
-.libraryhomeshowcases_ShowcaseHeader .libraryhomeshowcases_Rule { height: 1px !important; background: var(--mc-line) !important; }
-.libraryhomeshowcases_ShowcaseHeader .libraryhomeshowcases_Collapser { background: var(--mc-raised) !important; }
-.libraryhomeshowcases_AddShowcaseRow { color: var(--mc-text-2) !important; letter-spacing: 0 !important; font-weight: 400 !important; }
 .libraryassetimage_Container { border-radius: 5px; overflow: hidden; }
 
 /* Collections, downloads */
@@ -119,8 +106,6 @@
 .libraryhomenewupdates_EventTime { display: none !important; }
 .libraryhome_UpdatesContainer .pageablecontainer_Name { font-size: 16px !important; font-weight: 500 !important; margin-bottom: 8px; }
 .appgrid_SortingDropDownLabel { display: none !important; }
-.libraryhomeshowcases_SortingDropDown .DialogDropDown::before { content: ""; flex: none; width: 15px; height: 15px; margin-right: 9px; background: var(--mc-text-2); mask: url(../icons/sort.svg) center / contain no-repeat; }
-.libraryhomeshowcases_SortingDropDown .DialogDropDown_CurrentDisplay, .libraryhomeshowcases_SortingDropDown .DialogDropDown_Arrow { background: transparent !important; }
 .gamelistsearchbar_Container .DialogInput.DialogInput { border: 0 !important; background: transparent !important; }
 .libraryhomenewupdates_PartnerEventRowCapsule :has(> .libraryhomenewupdates_GameIcon) { margin-top: 12px; }
 .libraryhomenewupdates_PartnerEventRowCapsule_TextCtn { margin-top: 6px; }

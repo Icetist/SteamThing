@@ -1,7 +1,7 @@
 {
   "name": "Mica",
   "author": "SteamThing",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "description": "Clean black look: hovering a game or a collection lights the window with its art, behind see-through panels, with a slim side rail.",
   "RootColors": "css/colors.css",
   "Steam-WebKit": "css/store.css",
@@ -17,6 +17,7 @@
         "css/glass.css",
         "css/covers.css",
         "css/collections.css",
+        "css/shelves.css",
         "css/filters.css",
         "css/downloads.css"
       ],

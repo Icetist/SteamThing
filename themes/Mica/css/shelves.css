@@ -1,0 +1,26 @@
+/* The shelves of the library's home page. No box around them: the covers sit on the page itself, which leaves room for one more in a row. */
+.libraryhome_LibraryHome { background: transparent !important; margin: 4px 0 12px !important; padding-inline: 4px !important; }
+.libraryhome_LibraryHomeSection .libraryhome_Rule { background: transparent !important; }
+
+/* A shelf's name reads as a heading. How it is sorted waits at the other end of the line. */
+.libraryhomeshowcases_ShowcaseHeader .DialogDropDown.DialogDropDown { display: flex; align-items: center; box-sizing: border-box; height: 34px !important; min-height: 34px; padding: 0 10px !important; border: 0 !important; border-radius: 10px !important; background: transparent !important; transition: background .18s ease; }
+.libraryhomeshowcases_ShowcaseHeader .DialogDropDown.DialogDropDown:is(:hover, :focus-visible, [aria-expanded="true"]) { background: var(--mc-hover) !important; }
+.libraryhomeshowcases_ShowcaseHeader .DialogDropDown > * { background: transparent !important; }
+.libraryhomeshowcases_ShowcaseHeader .libraryhomeshowcases_CollectionDropDownContainer { margin-inline-start: 0 !important; }
+/* The name itself lines up with the first cover; its hover shape hangs over. */
+.libraryhomeshowcases_CollectionDropDown { align-items: center !important; margin: 0 0 0 -11px !important; }
+.libraryhomeshowcases_CollectionDropDown .DialogDropDown .DialogDropDown_CurrentDisplay { padding: 0 !important; color: var(--mc-text) !important; font-size: 20px !important; font-weight: 600 !important; line-height: 28px; letter-spacing: -.2px; }
+.libraryhomeshowcases_CollectionDropDown .libraryhomeshowcases_CountDisplay { color: #ffffff8c !important; font-size: 13px !important; font-weight: 400 !important; letter-spacing: 0; }
+
+.libraryhomeshowcases_ShowcaseHeader .libraryhomeshowcases_Rule { order: 1; flex: 1; height: 1px !important; background: transparent !important; } /* holds the handle to drag a shelf by */
+.libraryhomeshowcases_ShowcaseHeader .libraryhomeshowcases_DragHandle { transform: translateY(6px); }
+.libraryhomeshowcases_ShowcaseHeader .libraryhomeshowcases_SortingDropDown { order: 2; margin-inline-start: 0 !important; }
+.libraryhomeshowcases_ShowcaseHeader .libraryhomeshowcases_Collapser { order: 3; margin-inline-start: 4px !important; background: transparent !important; }
+.libraryhomeshowcases_ShowcaseHeader .libraryhomeshowcases_Collapser:hover { background: var(--mc-hover) !important; }
+.libraryhomeshowcases_SortingDropDown .DialogDropDown::before { content: ""; flex: none; width: 15px; height: 15px; margin-right: 8px; background: var(--mc-text-3); mask: url(../icons/sort.svg) center / contain no-repeat; }
+.libraryhomeshowcases_SortingDropDown .DialogDropDown .DialogDropDown_CurrentDisplay { margin: 0 !important; padding: 0 !important; color: var(--mc-text-2) !important; font-size: 13px !important; font-weight: 400 !important; }
+/* The arrows only show for the shelf in use. */
+.libraryhomeshowcases_ShowcaseHeader .DialogDropDown .DialogDropDown_Arrow { display: flex !important; align-items: center; height: auto !important; margin: 0 0 0 6px !important; padding: 0 !important; opacity: 0; transition: opacity .18s ease; }
+.libraryhomeshowcases_ShowcaseHeader:is(:hover, :focus-within) .DialogDropDown_Arrow { opacity: 1; }
+
+.libraryhomeshowcases_AddShowcaseRow { color: var(--mc-text-2) !important; letter-spacing: 0 !important; font-weight: 400 !important; }

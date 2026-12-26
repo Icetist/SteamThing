@@ -68,16 +68,12 @@ html.mica-ambient .sharedappdetailsheader_ImgContainer { -webkit-mask-image: lin
 #mica-rail button:hover svg { stroke: var(--mc-text); }
 #mica-rail button[aria-current]::before { height: 18px; left: -8px; border-radius: 0 3px 3px 0; }
 .gamelistsearchbar_Container { border-radius: 16px !important; }
-.libraryhomeshowcases_ShowcaseHeader .DialogDropDown { border: 0 !important; border-radius: 17px !important; padding: 0 16px !important; }
-.libraryhomeshowcases_ShowcaseHeader .libraryhomeshowcases_Rule { opacity: 0; }
 .libraryhome_UpdatesContainer .pageablecontainer_Name { font-weight: 600 !important; }
 .DialogButton { border-radius: 16px !important; }
 
 @media (prefers-reduced-motion: reduce) { #mica-ambient canvas { transition: none !important; } }
 .appactivityday_PartnerEventFeaturedHeader { background: transparent !important; border: 0 !important; padding-top: 6px; }
-.libraryhomeshowcases_SortingDropDown .DialogDropDown_Arrow { display: flex !important; align-items: center; height: auto !important; margin: 0 0 0 6px !important; padding: 0 !important; }
-.libraryhomeshowcases_SortingDropDown .DialogDropDown_CurrentDisplay { padding: 0 !important; margin: 0 !important; }
-.appdetailsplaysection_GameStatsSection { background: var(--mc-card); border-radius: 23px; flex: 0 1 auto !important; }
+.appdetailsplaysection_GameStatsSection { background: var(--mc-card); border-radius: 23px; flex: 0 1 auto !important; width: auto !important; }
 
 /* News cards: one calm surface, no blurred copies */
 .appactivityday_Blur { display: none !important; }
