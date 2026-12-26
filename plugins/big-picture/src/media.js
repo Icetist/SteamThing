@@ -37,7 +37,7 @@ const backdrop = (cls = '') => {
       delete el.dataset.fresh;
       for (const url of [...urls, null]) {
         if (broken.has(url)) continue;
-        const img = url && h('img', { src: url, alt: '', draggable: false });
+        const img = url && h('img', { fetchPriority: 'high', src: url, alt: '', draggable: false });
         if (img) try { await img.decode(); } catch { broken.add(url); continue; }
         if (mine !== turn) return;
         el.dataset.fresh = '1';

@@ -102,22 +102,23 @@ const once = (key, ask) => {
 };
 const plain = (html) => new DOMParser().parseFromString(String(html ?? ''), 'text/html').body.textContent.trim();
 const country = () => once('country', async () => { const c = await SteamClient.User.GetIPCountry(); return /^[A-Z]{2}$/.test(c) ? c : 'US'; });
-const PART = 40, FILES = 'https://shared.steamstatic.com/store_item_assets/', FILMS = 'https://video.akamai.steamstatic.com/store_trailers/';
+const PART = 40, TAGS = 8, FILES = 'https://shared.steamstatic.com/store_item_assets/', FILMS = 'https://video.akamai.steamstatic.com/store_trailers/';
 const readItem = (x) => {
   const a = x.assets ?? {}, file = (n) => (a[n] ? FILES + a.asset_url_format.replace('${FILENAME}', a[n]) : null), buy = x.best_purchase_option, off = buy?.discount_pct ?? 0;
   return {
     id: x.appid, name: x.name, about: plain(x.basic_info?.short_description), developer: x.basic_info?.developers?.map((d) => d.name).join(', ') ?? '',
-    genres: (x.tagids ?? []).map((t) => appStore.GetLocalizationForStoreTag(t)).filter(Boolean).slice(0, 4), at: x.release?.steam_release_date ?? 0, soon: !!x.release?.is_coming_soon, soonText: x.release?.custom_release_date_message ?? '',
+    genres: (x.tagids ?? []).map((t) => appStore.GetLocalizationForStoreTag(t)).filter(Boolean), at: x.release?.steam_release_date ?? 0, soon: !!x.release?.is_coming_soon, soonText: x.release?.custom_release_date_message ?? '',
     players: x.reviews?.summary_filtered?.percent_positive ?? 0, reviews: x.reviews?.summary_filtered?.review_score_label ?? '',
     // Free to keep (all of the price taken off), free to try for a few days, or free to play for good.
     keep: off === 100, trial: !!x.is_free_temporarily && off < 100, free: !!x.is_free && !x.is_free_temporarily, isGame: x.type === 0, price: buy?.formatted_final_price ?? '', was: off ? buy.formatted_original_price : '', off, until: buy?.active_discounts?.[0]?.discount_end_date ?? 0,
-    urls: [file('main_capsule'), file('header')].filter(Boolean), hero: [innerHeight * devicePixelRatio > 900 && file('library_hero_2x'), file('library_hero'), file('raw_page_background'), file('main_capsule')].filter(Boolean),
+    urls: [file('main_capsule'), file('header')].filter(Boolean), covers: [file('library_capsule'), file('hero_capsule'), file('main_capsule'), file('header')].filter(Boolean), logos: [`${FILES}steam/apps/${x.appid}/logo.png`],
+    hero: [innerHeight * devicePixelRatio > 900 && file('library_hero_2x'), file('library_hero'), file('raw_page_background'), file('main_capsule')].filter(Boolean),
     shots: (x.screenshots?.all_ages_screenshots ?? []).map((s) => ({ thumb: FILES + s.filename.replace('.jpg', '.600x338.jpg'), full: FILES + s.filename })),
     movies: (x.trailers?.highlights ?? []).map((t) => ({ name: t.trailer_name, src: t.adaptive_trailers?.find((v) => v.encoding === 'dash_h264')?.cdn_path })).filter((t) => t.src).map((t) => ({ ...t, src: FILMS + t.src })),
   };
 };
 async function askItems(ids) {
-  const question = { ids: ids.map((appid) => ({ appid })), context: { language: 'english', country_code: await country() }, data_request: { include_assets: true, include_release: true, include_basic_info: true, include_reviews: true, include_screenshots: true, include_trailers: true } };
+  const question = { ids: ids.map((appid) => ({ appid })), context: { language: 'english', country_code: await country() }, data_request: { include_assets: true, include_release: true, include_basic_info: true, include_reviews: true, include_screenshots: true, include_trailers: true, include_tag_count: TAGS } };
   const r = await request(`https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=${encodeURIComponent(JSON.stringify(question))}`);
   if (!r.ok) throw new Error(`the store answered ${r.status}`);
   return ((await r.json()).response?.store_items ?? []).filter((x) => x.success === 1 && x.visible && x.name).map(readItem);

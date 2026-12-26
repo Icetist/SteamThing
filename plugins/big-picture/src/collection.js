@@ -1,23 +1,31 @@
 // Every game as a cover, by name, with the chosen game above.
 const COVER = 201.8, PER_VIEW = () => Math.max(4, Math.floor((view.w - 2 * 66 + 15) / COVER)), COVER_REST = 120;
-const collectionPage = (tab) => {
-  const { time, who, power, tick } = topParts(), page = { wheel: 'x', tick }, hero = backdrop('.homehero'), film = h('.collectionfilm'), info = h(`.info${setting('logoPlace') === 'left' ? '.leftlogo' : ''}`), cups = h('.cups');
-  let first = 0, turn = 0, rest = [], playing = null, seen = '';
-  const facts = (o) => JSON.stringify(o ? [o.appid, isRunning(o), played(o), lastPlayed(o)] : []);
-  const strip = h('.coverstrip'), empty = h('.collectionempty');
+/// The row of covers along the bottom, as the library and the store have it. `make` gives the inside of a cover.
+const coverRow = (strip, make, press) => {
+  let first = 0;
   const row = reel(strip, {
     before: 12, after: 14,
-    make: (o) => {
-      const t = h('.cover.f', { press: () => play(row.item) }, h('.ring'), h('.pic', null, art(covers(o), '', (img) => img.replaceWith(text('noart', nameOf(o))))));
-      t.dataset.strip = '1';
-      return t;
-    },
+    make: (x) => { const t = h('.cover.f', { press: () => press(row.item) }, h('.ring'), make(x)); t.dataset.strip = '1'; return t; },
     place: (el, i, sel) => { el.style.transform = `translateX(${i * COVER}px) scale(${i === sel ? 1.05 : 1})`; el.classList.toggle('on', i === sel); },
   });
-  const show = () => {
-    const o = row.item, mine = ++turn, n = PER_VIEW();
+  row.start = () => { first = 0; };
+  /// Slides just far enough to show the chosen cover.
+  row.follow = () => {
+    const n = PER_VIEW();
     first = clamp(clamp(first, row.sel - n + 1, row.sel), 0, Math.max(0, row.items.length - n));
     strip.style.transform = `translateX(${-first * COVER}px)`;
+  };
+  return row;
+};
+const collectionPage = (tab) => {
+  const { time, who, power, tick } = topParts(), page = { wheel: 'x', tick }, hero = backdrop('.homehero'), film = h('.collectionfilm'), info = h(`.info${setting('logoPlace') === 'left' ? '.leftlogo' : ''}`), cups = h('.cups');
+  let turn = 0, rest = [], playing = null, seen = '';
+  const facts = (o) => JSON.stringify(o ? [o.appid, isRunning(o), played(o), lastPlayed(o)] : []);
+  const strip = h('.coverstrip'), empty = h('.collectionempty');
+  const row = coverRow(strip, (o) => h('.pic', null, art(covers(o), '', (img) => img.replaceWith(text('noart', nameOf(o))))), (o) => play(o));
+  const show = () => {
+    const o = row.item, mine = ++turn;
+    row.follow();
     rest.forEach(clearTimeout); rest = [];
     playing?.stop(); playing = null; film.classList.remove('in');
     info.classList.add('leaving'); cups.classList.add('leaving');
@@ -50,7 +58,7 @@ const collectionPage = (tab) => {
   const list = () => { const all = gamesIn(tabs.id); return db().sorts[tabs.id] || TABS[tabs.id].sort ? all : all.sort(byName); };
   const fill = (d = 0, keep) => {
     const all = list(), at = keep ? all.findIndex((o) => o.appid === keep.appid) : 0;
-    if (!keep) first = 0;
+    if (!keep) row.start();
     row.fill(all, Math.max(0, at));
     if (d) move(strip.parentElement, [{ opacity: 0, transform: `translateX(${d * 60}px)` }, { opacity: 1, transform: 'none' }], 220);
     show();

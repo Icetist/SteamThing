@@ -28,7 +28,7 @@ const NEWS_TILE = NEWS_WIDE + NEWS_GAP, NEWS_SOURCES = 5;
 const summaryOf = (n) => plain(n.body.replace(/\[img[^\]]*\][^[]*\[\/img\]/gi, ' ').replace(/\[\/?[a-z*][^\]]*\]/gi, ' ').replace(/</g, '&lt;')).replace(/\s+/g, ' ').slice(0, 480).replace(/^(.{400,}?)\s\S*$/, '$1…');
 const newsAge = (t) => { const s = Date.now() / 1000 - t; return s < HOUR ? 'just now' : s < DAY ? `${Math.floor(s / HOUR)} h ago` : s < 7 * DAY ? `${Math.floor(s / DAY)} ${s < 2 * DAY ? 'day' : 'days'} ago` : date(t, { month: 'short', day: 'numeric' }); };
 const newsPage = () => {
-  const page = { wheel: 'x' }, hero = backdrop('.storehero'), info = h('.newsinfo'), strip = h('.newsstrip'), status = text('newsstatus'), number = text('newscount'), bar = h('.newstabs');
+  const page = { wheel: 'x' }, hero = backdrop('.newshero'), info = h('.newsinfo'), strip = h('.newsstrip'), status = text('newsstatus'), number = text('newscount'), bar = h('.newstabs');
   let all = [], list = [], sources = ['All'], at = 0, later = 0;
   const row = reel(strip, {
     before: 2, after: 6,
@@ -71,7 +71,7 @@ const newsPage = () => {
   };
   page.click = (el) => { if (el.dataset.click || el.index === row.sel) el.press(); else pick(el.index); };
   page.closed = () => clearTimeout(later);
-  page.el = h('.store.news', null, hero.el, h('.storeshade'), info, status, number, h('.newsrow', null, strip), bar, prompts([prompt('B', 'Back'), prompt('Y', 'Open in Steam'), prompt('X', 'Refresh')], [prompt('A', 'Read')], '.storeprompts'));
+  page.el = h('.newspage', null, hero.el, h('.newsshade'), info, status, number, h('.newsrow', null, strip), bar, prompts([prompt('B', 'Back'), prompt('Y', 'Open in Steam'), prompt('X', 'Refresh')], [prompt('A', 'Read')], '.newsprompts'));
   load();
   return page;
 };
