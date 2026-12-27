@@ -3,12 +3,14 @@
 //! A new release is downloaded and checked in the background. It goes in only while Steam is closed or as
 //! SteamThing starts, so nothing reloads in front of the user.
 use crate::{config::Config, engine, http, import::{copy_tree, untar}, paths::{is_safe_name, read_text, Paths}, win};
-use serde_json::Value;
+use serde::Deserialize;
 use std::{ffi::OsString, fs, io, os::windows::process::CommandExt, path::{Path, PathBuf}, process::{Command, Stdio}, sync::{atomic::{AtomicBool, Ordering::Relaxed}, OnceLock}, time::Duration};
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
-const LATEST: &str = "https://api.github.com/repos/Icetist/SteamThing/releases/latest";
-const DOWNLOADS: &str = "https://github.com/Icetist/SteamThing/releases/download/";
+/// Written by scripts/package.mjs. GitHub's API would know the same, but allows only 60 requests an hour per
+/// address, which many homes may share.
+const LATEST: &str = "https://github.com/Icetist/SteamThing/releases/latest/download/latest.json";
+const DOWNLOADS: &str = "https://github.com/Icetist/SteamThing/releases/download";
 const ARCHIVE: &str = "SteamThing.zip";
 const PROGRAM: &str = "steamthing.exe";
 const LICENCES: &str = "THIRD-PARTY-LICENSES.txt";
@@ -28,7 +30,8 @@ static ACTIVE: AtomicBool = AtomicBool::new(false);
 /// Held while downloading or installing, because `steamthing update` may run beside the copy in the background.
 const LOCK: &str = "update.lock";
 
-struct Release { version: String, url: String, sha256: String }
+#[derive(Deserialize)]
+struct Release { version: String, sha256: String }
 
 /// Whether this copy updates itself.
 pub fn active() -> bool { ACTIVE.load(Relaxed) }
@@ -96,7 +99,7 @@ fn download_locked(p: &Paths) -> io::Result<Option<String>> {
         return Ok(None);
     }
     if ready(p).as_ref() == Some(&release.version) { return Ok(Some(release.version)); }
-    let archive = fetch(&release.url)?;
+    let archive = fetch(&format!("{DOWNLOADS}/v{}/{ARCHIVE}", release.version))?;
     if sha256(&archive)? != release.sha256 { return Err(other("the download does not match its checksum")); }
     let dir = folder(p);
     untar(&archive, &dir)?;
@@ -118,12 +121,10 @@ fn fetch(url: &str) -> io::Result<Vec<u8>> {
 }
 
 fn parse(json: &[u8]) -> io::Result<Release> {
-    let v: Value = serde_json::from_slice(json)?;
-    let version = v["tag_name"].as_str().and_then(|t| t.strip_prefix('v')).filter(|v| numbers(v).is_some()).ok_or_else(|| other("the latest release has no usable version"))?;
-    let asset = v["assets"].as_array().into_iter().flatten().find(|a| a["name"] == ARCHIVE).ok_or_else(|| other("the latest release has no download"))?;
-    let url = asset["browser_download_url"].as_str().filter(|u| u.starts_with(DOWNLOADS)).ok_or_else(|| other("the download is in an unexpected place"))?;
-    let sha256 = asset["digest"].as_str().and_then(|d| d.strip_prefix("sha256:")).filter(|d| d.len() == 64).ok_or_else(|| other("the download has no checksum"))?;
-    Ok(Release { version: version.to_owned(), url: url.to_owned(), sha256: sha256.to_ascii_lowercase() })
+    let r: Release = serde_json::from_slice(json)?;
+    if numbers(&r.version).is_none() { return Err(other("the latest release has no usable version")); }
+    if r.sha256.len() != 64 { return Err(other("the latest release has no checksum")); }
+    Ok(r)
 }
 
 /// "1.20.3" as numbers that compare in the right order; nothing else counts as a version.
@@ -233,10 +234,6 @@ fn start(exe: &Path, args: Vec<OsString>) -> io::Result<()> {
 mod tests {
     use super::*;
 
-    fn release(tag: &str, url: &str, digest: &str) -> Vec<u8> {
-        serde_json::json!({ "tag_name": tag, "assets": [{ "name": "notes.txt" }, { "name": ARCHIVE, "browser_download_url": url, "digest": digest }] }).to_string().into_bytes()
-    }
-
     #[test]
     fn versions_compare_as_numbers_and_only_plain_ones_count() {
         assert!(is_newer("0.10.0", "0.9.9") && is_newer("1.0.0", "0.99.99") && !is_newer("0.2.0", "0.2.0") && !is_newer("0.1.9", "0.2.0"));
@@ -244,13 +241,11 @@ mod tests {
     }
 
     #[test]
-    fn a_release_needs_a_version_a_checksum_and_a_download_of_ours() {
-        let (url, digest) = (format!("{DOWNLOADS}v1.2.3/{ARCHIVE}"), format!("sha256:{}", "A".repeat(64)));
-        let good = parse(&release("v1.2.3", &url, &digest)).unwrap();
-        assert_eq!((good.version.as_str(), good.url.as_str(), good.sha256.as_str()), ("1.2.3", url.as_str(), "a".repeat(64).as_str()));
-        for (tag, url, digest) in [("nightly", url.as_str(), digest.as_str()), ("v1.2.3", "https://github.com/Someone/SteamThing/releases/download/v1.2.3/SteamThing.zip", &digest), ("v1.2.3", "http://github.com/", &digest), ("v1.2.3", &url, ""), ("v1.2.3", &url, "md5:00")] {
-            assert!(parse(&release(tag, url, digest)).is_err(), "{tag} {url} {digest}");
-        }
+    fn a_release_needs_a_version_and_a_checksum() {
+        let release = |version: &str, sha256: &str| parse(serde_json::json!({ "version": version, "sha256": sha256 }).to_string().as_bytes());
+        let sum = "a".repeat(64);
+        assert!(release("1.2.3", &sum).is_ok_and(|r| r.version == "1.2.3" && r.sha256 == sum));
+        assert!(release("../1.2.3", &sum).is_err() && release("nightly", &sum).is_err() && release("1.2.3", "").is_err() && release("1.2.3", "00").is_err());
         assert!(parse(b"{}").is_err() && parse(b"<html>").is_err());
     }
 

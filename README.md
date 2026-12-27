@@ -127,7 +127,7 @@ SteamThing turns on Steam's remote debugging switch, the same one Decky uses. Wh
 
 Plugins, and themes that contain JavaScript, run inside your logged-in Steam client. Only install ones you trust. A plugin has to list the sites it connects to, but plugins share one environment, so treat that as protection against mistakes and not against a malicious plugin.
 
-Updates come from this repo's GitHub releases over HTTPS and have to match the checksum GitHub publishes. They aren't signed, so you're trusting this GitHub account.
+Updates come from this repo's GitHub releases over HTTPS and have to match the checksum published with them. They aren't signed, so you're trusting this GitHub account.
 
 Plugin settings, including API keys, are stored unencrypted in `%APPDATA%\SteamThing\config.json`.
 

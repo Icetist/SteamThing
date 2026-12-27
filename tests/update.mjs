@@ -23,8 +23,8 @@ const oldProgram = fs.readFileSync(EXE), newProgram = Buffer.from(oldProgram.toS
 const shippedOld = { 'themes/Look/theme.json': '{"name":"Look 1"}', 'themes/Look/gone.css': 'a{}', 'plugins/kept/plugin.json': '{"name":"Kept 1"}', 'plugins/edited/plugin.json': '{"name":"Edited 1"}', 'plugins/removed/plugin.json': '{"name":"Removed 1"}' };
 const shippedNew = { 'themes/Look/theme.json': '{"name":"Look 2"}', 'plugins/kept/plugin.json': '{"name":"Kept 2"}', 'plugins/edited/plugin.json': '{"name":"Edited 2"}', 'plugins/removed/plugin.json': '{"name":"Removed 2"}', 'plugins/added/plugin.json': '{"name":"Added 2"}' };
 
-/** An installed copy with its own home, and a folder that answers like GitHub. */
-function setUp(name, { program = newProgram, tag = `v${NEW}`, digest, config = {} } = {}) {
+/** An installed copy with its own home, and a folder with what a release holds. */
+function setUp(name, { program = newProgram, version = NEW, sha256, config = {} } = {}) {
   const home = path.join(tmp, name), app = path.join(home, 'app'), site = path.join(home, 'site'), pack = path.join(home, 'pack'), roaming = path.join(home, 'roaming');
   fs.mkdirSync(path.join(home, 'steam/steamui'), { recursive: true });
   for (const [f, text] of Object.entries(shippedOld)) { put(path.join(app, f), text); put(path.join(roaming, f), text); }
@@ -35,7 +35,7 @@ function setUp(name, { program = newProgram, tag = `v${NEW}`, digest, config = {
   put(path.join(pack, 'steamthing.exe'), program); fs.mkdirSync(site);
   execFileSync(TAR, ['-a', '-cf', path.join(site, 'SteamThing.zip'), '-C', pack, 'steamthing.exe', 'themes', 'plugins']);
   const sum = createHash('sha256').update(fs.readFileSync(path.join(site, 'SteamThing.zip'))).digest('hex');
-  put(path.join(site, 'latest'), JSON.stringify({ tag_name: tag, assets: [{ name: 'SteamThing.zip', digest: digest ?? `sha256:${sum}`, browser_download_url: `https://github.com/Icetist/SteamThing/releases/download/${tag}/SteamThing.zip` }] }));
+  put(path.join(site, 'latest.json'), JSON.stringify({ version, sha256: sha256 ?? sum }));
   const flags = ['--home', home, '--steam', path.join(home, 'steam'), '--port', UNUSED_PORT, '--updates-from', site], log = path.join(home, 'local/log.txt');
   return {
     home, app, roaming, exe, flags, log,
@@ -127,8 +127,8 @@ describe('updates', { concurrency: 3 }, () => {
   });
 
   for (const [what, options, message] of [
-    ['a damaged download', { digest: `sha256:${'0'.repeat(64)}` }, 'does not match its checksum'],
-    ['a download without a checksum', { digest: '' }, 'has no checksum'],
+    ['a damaged download', { sha256: '0'.repeat(64) }, 'does not match its checksum'],
+    ['a download without a checksum', { sha256: '' }, 'has no checksum'],
     ['a program that does not start', { program: Buffer.from('not a program') }, 'update: '],
     ['a program with the wrong version', { program: oldProgram }, 'does not start'],
   ]) test(`${what} changes nothing`, async () => {
@@ -139,6 +139,6 @@ describe('updates', { concurrency: 3 }, () => {
   });
 
   test('the same or an older version is not an update', async () => {
-    for (const tag of [`v${OLD}`, 'v0.0.1']) { const s = setUp(`tag-${tag}`, { tag }); assert.match(await run(s.exe, [...s.flags, 'update']), /is up to date/); assert.equal(await s.version(), OLD); }
+    for (const version of [OLD, '0.0.1']) { const s = setUp(`version-${version}`, { version }); assert.match(await run(s.exe, [...s.flags, 'update']), /is up to date/); assert.equal(await s.version(), OLD); }
   });
 });

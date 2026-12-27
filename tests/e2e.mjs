@@ -47,7 +47,7 @@ put('home/roaming/plugins/demo/main.js', `await steamthing.storage.set({n:1}); g
 put('home/roaming/plugins/demo/web.js', `document.body.dataset.plugin=steamthing.id`);
 put('home/roaming/config.json', { themes: ['Mill Theme'], plugins: ['demo'], options: { 'plugin:other': { key: 'k1' } }, colors: {} });
 // Stands in for GitHub, with nothing newer to offer.
-put('releases/latest', { tag_name: 'v0.0.1', assets: [{ name: 'SteamThing.zip', digest: `sha256:${'0'.repeat(64)}`, browser_download_url: 'https://github.com/Icetist/SteamThing/releases/download/v0.0.1/SteamThing.zip' }] });
+put('releases/latest.json', { version: '0.0.1', sha256: '0'.repeat(64) });
 
 // --- https stand-in for steamloopback.host and the store
 execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1', '-subj', '/CN=test', '-keyout', at('k.pem'), '-out', at('c.pem')], { stdio: 'ignore', env: { ...process.env, MSYS_NO_PATHCONV: '1' } });

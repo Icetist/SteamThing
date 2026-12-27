@@ -1,6 +1,6 @@
 [package]
 name = "steamthing"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2021"
 description = "Themes and plugins for the Steam client (desktop and Big Picture) in one small native process"
 

@@ -25,5 +25,7 @@ const texts = JSON.parse(read('cargo', ['metadata', '--locked', '--format-versio
 fs.writeFileSync(licences, `steamthing.exe contains these libraries.\n\n${texts.join(`\n${'-'.repeat(72)}\n\n`)}`);
 
 read('git', ['archive', '--format=zip', '-o', zip, `--add-file=${exe}`, `--add-file=${licences}`, 'HEAD', 'themes', 'plugins']);
-const bytes = fs.readFileSync(zip);
-process.stdout.write(`${zip}\n${texts.length} libraries, ${(bytes.length / 1048576).toFixed(1)} MB\nSHA-256 ${createHash('sha256').update(bytes).digest('hex')}\n\nPublish with: gh release create v${version} target/dist/SteamThing.zip --title "SteamThing ${version}"\n`);
+const bytes = fs.readFileSync(zip), sha256 = createHash('sha256').update(bytes).digest('hex');
+// What installed copies look at to find an update.
+fs.writeFileSync(path.join(out, 'latest.json'), JSON.stringify({ version, sha256 }));
+process.stdout.write(`${zip}\n${texts.length} libraries, ${(bytes.length / 1048576).toFixed(1)} MB\nSHA-256 ${sha256}\n\nPublish with: gh release create v${version} target/dist/SteamThing.zip target/dist/latest.json --title "SteamThing ${version}"\n`);
