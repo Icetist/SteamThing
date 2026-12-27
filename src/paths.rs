@@ -47,6 +47,12 @@ impl Paths {
         [(ui.join(THEMES_LINK), self.themes()), (ui.join(SHEETS_LINK), self.sheets()), (ui.join(PLUGINS_LINK), self.plugins())]
     }
     pub fn config(&self) -> PathBuf { self.root.join("config.json") }
+    /// Waits for its turn across every running copy. Ends when the file closes. Lies outside the watched folder, so it causes no reload.
+    pub fn lock(&self, name: &str) -> io::Result<fs::File> {
+        let file = fs::File::options().read(true).write(true).create(true).truncate(false).open(self.local.join(name))?;
+        file.lock()?;
+        Ok(file)
+    }
 
     /// Turns on Steam's own debugging switch and links the themes folder. Idempotent.
     pub fn setup(&self) -> io::Result<()> {

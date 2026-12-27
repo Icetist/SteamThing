@@ -46,6 +46,8 @@ put('home/roaming/plugins/demo/main.js', `await steamthing.storage.set({n:1}); g
   globalThis.ready=steamthing.settings.size; return ()=>{globalThis.demo='stopped'}`);
 put('home/roaming/plugins/demo/web.js', `document.body.dataset.plugin=steamthing.id`);
 put('home/roaming/config.json', { themes: ['Mill Theme'], plugins: ['demo'], options: { 'plugin:other': { key: 'k1' } }, colors: {} });
+// Stands in for GitHub, with nothing newer to offer.
+put('releases/latest', { tag_name: 'v0.0.1', assets: [{ name: 'SteamThing.zip', digest: `sha256:${'0'.repeat(64)}`, browser_download_url: 'https://github.com/Icetist/SteamThing/releases/download/v0.0.1/SteamThing.zip' }] });
 
 // --- https stand-in for steamloopback.host and the store
 execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1', '-subj', '/CN=test', '-keyout', at('k.pem'), '-out', at('c.pem')], { stdio: 'ignore', env: { ...process.env, MSYS_NO_PATHCONV: '1' } });
@@ -86,7 +88,7 @@ let failed = false;
 try {
   await until('chrome', list, 15000);
   await open('https://steamloopback.host/index.html'); await open('https://steamloopback.host/shared.html'); await open('https://store.steampowered.com/app/1');
-  const start = () => { app = spawn(EXE, ['--home', at('home'), '--steam', at('steam'), '--port', String(PORT), '--assume-running'], { stdio: 'inherit' }); };
+  const start = () => { app = spawn(EXE, ['--home', at('home'), '--steam', at('steam'), '--port', String(PORT), '--assume-running', '--updates-from', at('releases')], { stdio: 'inherit' }); };
   start();
 
   const main = await attach((t) => t.url.endsWith('/index.html'));
@@ -184,6 +186,10 @@ try {
     const q = (await main.cmd('DOM.getBoxModel', { nodeId: node.nodeId })).result.model.content;
     for (const type of ['mousePressed', 'mouseReleased']) await main.cmd('Input.dispatchMouseEvent', { type, x: q[0] + 6, y: q[1] + 6, button: 'left', clickCount: 1 });
   };
+  // Before the plugin below, because the panel draws itself again after that one.
+  const updates = nodes.find((n) => n.nodeName === 'INPUT' && nodes.find((p) => p.nodeId === n.parentId)?.nodeName === 'LABEL'), saved = () => JSON.parse(fs.readFileSync(at('home/roaming/config.json'))).manual_updates;
+  assert.equal(saved(), undefined); await click(updates); await until('updates off', async () => saved() === true);
+  await click(updates); await until('updates on', async () => saved() === undefined); ok('automatic updates can be turned off and on in the panel');
   const label = nodes.find((n) => n.nodeName === '#text' && n.nodeValue === 'Plugins' && nodes.find((p) => p.nodeId === n.parentId)?.nodeName === 'BUTTON');
   await click(nodes.find((n) => n.nodeId === label.parentId));
   await click(box);

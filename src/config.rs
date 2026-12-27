@@ -1,6 +1,6 @@
 use crate::paths::{read_text, write_atomic, Paths};
 use serde::{Deserialize, Serialize};
-use std::{collections::BTreeMap, fs::File, io};
+use std::{collections::BTreeMap, io};
 
 #[derive(Default, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -12,6 +12,9 @@ pub struct Config {
     pub options: BTreeMap<String, BTreeMap<String, String>>,
     /// theme -> css variable -> value
     pub colors: BTreeMap<String, BTreeMap<String, String>>,
+    /// New releases come only through `steamthing update`.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub manual_updates: bool,
 }
 
 impl Config {
@@ -21,9 +24,7 @@ impl Config {
     }
     /// Read-modify-write, one at a time across every running copy. A malformed file is an error, never silently replaced.
     pub fn update(p: &Paths, f: impl FnOnce(&mut Self)) -> io::Result<()> {
-        // Unlocked when it closes. It lies outside the watched folder, so it causes no reload.
-        let lock = File::options().read(true).write(true).create(true).truncate(false).open(p.local.join("config.lock"))?;
-        lock.lock()?;
+        let _turn = p.lock("config.lock")?;
         let old = Self::load(p)?;
         let mut new = old.clone();
         f(&mut new);

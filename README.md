@@ -19,6 +19,7 @@ It is a single Rust executable that talks to Steam through Steam's own remote de
 * Installs themes from GitHub or from the CSS Loader store by name.
 * Applies a theme or plugin again as soon as you save one of its files.
 * Has a settings panel inside Steam, for desktop and Big Picture.
+* Updates itself from this repo's releases while Steam is closed, unless you turn that off.
 * Undoes its changes to the Steam folder with one command.
 * Idles at about 8.5 MB of memory with no measurable CPU time in the end-to-end test. The executable is 1 MB.
 
@@ -45,7 +46,15 @@ steamthing plugin on big-picture
 
 Restart Steam once with Steam > Exit, because closing its window leaves it running. Then start `steamthing`. It has no window and no tray icon. It waits for Steam, and connects when Steam opens.
 
-The `steamthing` alias lasts until you close PowerShell. To update later, quit SteamThing, paste the same commands and start it again.
+The `steamthing` alias lasts until you close PowerShell.
+
+### Updates
+
+SteamThing looks for a new release a minute after it starts and once a day after that. It downloads the release in the background and installs it once Steam is closed, or the next time SteamThing starts, so nothing changes while you play. `steamthing update` does it right away. You can turn automatic updates off at the bottom of the settings panel.
+
+An update replaces the program and the themes and plugins that came with it. Your settings stay. If you've edited one of those themes or plugins, SteamThing leaves yours alone and puts the new version in `%LOCALAPPDATA%\Programs\SteamThing`, next to the program.
+
+A copy you built yourself only updates when you run `steamthing update`.
 
 ## Usage
 
@@ -60,6 +69,7 @@ steamthing plugin off store-prices
 steamthing install owner/repo        # a theme or plugin from GitHub
 steamthing install "Art Hero"        # a theme from the CSS Loader store, exact name
 steamthing import-millennium         # copy your Millennium themes, options and quick CSS
+steamthing update                    # get the latest release now
 steamthing quit
 steamthing uninstall                 # undo setup, keep your themes
 ```
@@ -117,6 +127,8 @@ SteamThing turns on Steam's remote debugging switch, the same one Decky uses. Wh
 
 Plugins, and themes that contain JavaScript, run inside your logged-in Steam client. Only install ones you trust. A plugin has to list the sites it connects to, but plugins share one environment, so treat that as protection against mistakes and not against a malicious plugin.
 
+Updates come from this repo's GitHub releases over HTTPS and have to match the checksum GitHub publishes. They aren't signed, so you're trusting this GitHub account.
+
 Plugin settings, including API keys, are stored unencrypted in `%APPDATA%\SteamThing\config.json`.
 
 ## Building and testing
@@ -135,6 +147,7 @@ cargo build --release
 cargo test --target-dir target/test
 node tests/e2e.mjs
 node tests/commands.mjs
+node tests/update.mjs
 node tests/library-first.mjs
 node tests/big-picture-store.mjs
 node tests/shortcut.mjs
@@ -149,4 +162,4 @@ The end-to-end test starts headless Chrome as a stand-in for Steam, so it needs 
 
 `node tests/preview-big-picture.mjs serve` opens the Big Picture interface with made-up games, which is handy when you're working on it. `steamthing bench` times loading and applying the themes you have on.
 
-`node scripts/package.mjs` builds the zip for a release from the last commit.
+To make a release, raise the version in `Cargo.toml` and commit. `node scripts/package.mjs` then builds the zip and prints the command that publishes it. Every copy with automatic updates gets it within a day, or when that PC is next on.

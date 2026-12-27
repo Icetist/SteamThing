@@ -13,7 +13,7 @@ globalThis.__stpanel ??= (() => {
     nav{display:flex;flex-direction:column;gap:4px;padding:18px 12px;background:#141416} h1{font-size:17px;font-weight:600;margin:0 8px 12px}
     nav button{text-align:left;padding:8px 12px;border-radius:8px;background:none;color:#c4c4c6;display:flex;justify-content:space-between} nav button:hover{background:#ffffff0d}
     nav button[aria-pressed=true]{background:#ffffff14;color:#fff} nav button[aria-pressed=true]::before{content:"";position:absolute;margin:3px 0 0 -12px;width:3px;height:14px;border-radius:2px;background:var(--t)} nav span{color:#8b8b8f}
-    nav small{margin:auto 8px 0}
+    nav small{margin:12px 8px 0} nav label{margin:auto 8px 0;display:flex;gap:10px;align-items:center;justify-content:space-between;cursor:pointer}
     button,input,select{font:inherit;color:inherit;border:0;border-radius:8px;background:#ffffff14;padding:6px 12px} button{cursor:pointer} button:hover,select:hover{background:#ffffff24}
     select{max-width:220px;padding-right:8px;cursor:pointer} option{background:#242426;color:#f2f2f2} input[type=search]{margin:0 0 10px;width:100%} input::placeholder{color:#8b8b8f}
     :focus-visible{outline:2px solid var(--t);outline-offset:1px}
@@ -27,8 +27,8 @@ globalThis.__stpanel ??= (() => {
     input[type=checkbox]::before{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .16s} input[type=checkbox]:checked{background:var(--a)} input[type=checkbox]:checked::before{transform:translateX(18px)}
     input[type=range]{width:180px;padding:0;background:none;accent-color:var(--a)} input[type=color]{width:44px;height:28px;padding:3px} .slider{display:flex;gap:10px;align-items:center} output{min-width:36px;text-align:right;color:#c4c4c6}
     summary{cursor:pointer;padding:11px 0;color:var(--t)} .error{color:#ff9a92}
-    @media (max-width:620px){.box{grid-template-columns:1fr;grid-template-rows:auto 1fr} nav small{display:none}} @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}`;
-  let host, main, search, nav, page = 'Themes';
+    @media (max-width:620px){.box{grid-template-columns:1fr;grid-template-rows:auto 1fr} nav small{display:none} nav label{margin:8px}} @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}`;
+  let host, main, search, nav, about, page = 'Themes';
   const fail = (e) => main.prepend(el('p', { className: 'error', textContent: String(e) }));
   const row = (title, note, control, head) => {
     (control.querySelector?.('input') ?? control).setAttribute('aria-label', title);
@@ -80,6 +80,8 @@ globalThis.__stpanel ??= (() => {
     main.replaceChildren(section('Themes', s.themes, 'ui.theme', 'themes'), section('Plugins', s.plugins, 'ui.plugin', 'plugins'));
     nav.replaceChildren(...[['Themes', s.themes], ['Plugins', s.plugins]].map(([name, list]) =>
       el('button', { onclick: () => { page = name; search.value = ''; main.scrollTop = 0; filter(); } }, name, el('span', { textContent: String(list.filter((x) => x.active).length) }))));
+    about.replaceChildren(...(s.updates === null ? [] : [el('label', {}, 'Update automatically', check(s.updates, (on) => ui('ui.updates', { on })))]),
+      el('small', { textContent: `Version ${s.version}\nChanges apply at once.\nCtrl+Shift+K opens this too.`, style: s.updates === null ? 'margin-top:auto' : '' }));
     filter();
   }
   const filter = () => {
@@ -102,9 +104,9 @@ globalThis.__stpanel ??= (() => {
     const root = host.attachShadow({ mode: 'closed' });
     const sheet = new CSSStyleSheet(); sheet.replaceSync(STYLE); root.adoptedStyleSheets = [sheet];
     search = el('input', { type: 'search', placeholder: 'Search settings', oninput: filter });
-    main = el('main'); nav = el('div', { style: 'display:contents' });
+    main = el('main'); [nav, about] = [0, 0].map(() => el('div', { style: 'display:contents' }));
     root.append(el('div', { className: 'back', onclick: close }), el('div', { className: 'box', role: 'dialog', ariaLabel: 'SteamThing settings' },
-      el('nav', {}, el('h1', { textContent: 'SteamThing' }), search, nav, el('small', { textContent: 'Changes apply at once.\nCtrl+Shift+K opens this too.' }), el('button', { textContent: 'Close', onclick: close, style: 'margin-top:12px;justify-content:center;background:#ffffff14' })), main));
+      el('nav', {}, el('h1', { textContent: 'SteamThing' }), search, nav, about, el('button', { textContent: 'Close', onclick: close, style: 'margin-top:12px;justify-content:center;background:#ffffff14' })), main));
     document.body.append(host);
     search.focus();
     return draw().catch(fail);

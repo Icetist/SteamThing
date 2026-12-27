@@ -1,6 +1,6 @@
 //! Win32: registry, junctions, file watching, menu, single instance.
 use crate::{config::{toggle, Config}, engine::{self, Msg, STATUS}, paths::Paths, plugin, theme};
-use std::{io, os::windows::process::CommandExt, path::Path, process::Command, ptr::{null, null_mut}, sync::{atomic::{AtomicBool, Ordering::Relaxed}, mpsc::Sender, OnceLock}, time::Duration};
+use std::{io, os::windows::process::CommandExt, path::Path, process::Command, ptr::{null, null_mut}, sync::{atomic::Ordering::Relaxed, mpsc::Sender, OnceLock}, time::Duration};
 use windows_sys::Win32::{
     Foundation::*, Storage::FileSystem::*, System::{Console::*, LibraryLoader::GetModuleHandleW, Registry::*, Threading::*},
     UI::{Shell::*, WindowsAndMessaging::*},
@@ -10,8 +10,9 @@ const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const RUN_KEY: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 const STEAM_PROCESS: &str = "Software\\Valve\\Steam\\ActiveProcess";
 const APP: &str = "SteamThing";
-/// Skips the Steam process check, for tests against another browser.
-pub static ASSUME_RUNNING: AtomicBool = AtomicBool::new(false);
+/// An answer to use instead of checking the Steam process, for tests.
+pub static STEAM_RUNS: OnceLock<bool> = OnceLock::new();
+const EXIT_TIMEOUT_MS: u32 = 15_000;
 
 pub fn wide(s: &str) -> Vec<u16> { s.encode_utf16().chain([0]).collect() }
 
@@ -24,7 +25,7 @@ pub fn reg_string(key: &str, name: &str) -> Option<String> {
 }
 
 pub fn steam_running() -> bool {
-    if ASSUME_RUNNING.load(Relaxed) { return true; }
+    if let Some(runs) = STEAM_RUNS.get() { return *runs; }
     let (mut pid, mut len, mut code) = (0u32, 4u32, 0u32);
     // SAFETY: plain out-parameters of the stated sizes; the process handle is closed below.
     unsafe {
@@ -86,6 +87,14 @@ pub fn attach_console() { unsafe { AttachConsole(ATTACH_PARENT_PROCESS); } }
 /// Windows ends every process attached to a console when its window closes, so the background copy lets go.
 pub fn detach_console() { unsafe { FreeConsole(); } }
 
+/// Keeps this program's input and output from the ones it starts, which would hold them open for as long as they run.
+pub fn keep_streams() {
+    for id in [STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, STD_ERROR_HANDLE] {
+        // SAFETY: changes a flag of a handle this process owns; without a valid one it only fails.
+        unsafe { SetHandleInformation(GetStdHandle(id), HANDLE_FLAG_INHERIT, 0); }
+    }
+}
+
 /// Blocks on change notifications and reports each burst once.
 pub fn watch(root: &Path, tx: Sender<Msg>) -> io::Result<()> {
     let dir = wide(&root.to_string_lossy());
@@ -141,6 +150,28 @@ pub fn show_menu() -> bool {
 pub fn quit() -> bool {
     // SAFETY: as above.
     running_window().is_some_and(|hwnd| unsafe { PostMessageW(hwnd, WM_CLOSE, 0, 0) != 0 })
+}
+
+/// Ends the running instance and waits until it is gone. False if there is none.
+pub fn stop_running() -> io::Result<bool> {
+    let Some(hwnd) = running_window() else { return Ok(false) };
+    let mut pid = 0;
+    // SAFETY: a plain out-parameter; a window that has just gone away leaves it at 0.
+    unsafe { GetWindowThreadProcessId(hwnd, &mut pid); }
+    if !quit() { return Err(io::Error::other("the running SteamThing cannot be stopped from here")); }
+    if wait_for_exit(pid) { Ok(true) } else { Err(io::Error::other("the running SteamThing does not stop")) }
+}
+
+/// False if process `pid` still runs after a while.
+pub fn wait_for_exit(pid: u32) -> bool {
+    // SAFETY: the handle is checked and closed once.
+    unsafe {
+        let h = OpenProcess(PROCESS_SYNCHRONIZE, 0, pid);
+        if h.is_null() { return true; }
+        let gone = WaitForSingleObject(h, EXIT_TIMEOUT_MS) == WAIT_OBJECT_0;
+        CloseHandle(h);
+        gone
+    }
 }
 
 /// Waits on the calling thread, without any visible window or icon, until the user quits.

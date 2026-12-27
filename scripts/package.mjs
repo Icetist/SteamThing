@@ -1,4 +1,5 @@
 // Builds the download for a GitHub release, from the last commit: node scripts/package.mjs
+// Once published, copies with automatic updates install it, so test the zip first.
 import { execFileSync } from 'node:child_process'; import { createHash } from 'node:crypto';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 
@@ -10,8 +11,8 @@ if (read('git', ['status', '--porcelain'])) throw new Error('commit everything f
 
 // Error messages carry source paths, which would show the builder's user name. This replaces the flags in .cargo/config.toml.
 const flags = ['-C', 'target-feature=+crt-static', `--remap-path-prefix=${os.homedir()}=~`, `--remap-path-prefix=${root}=steamthing`];
-execFileSync('cargo', ['build', '--release', '--locked', '-j', '2', '--target-dir', out], { cwd: root, stdio: 'inherit', env: { ...process.env, CARGO_ENCODED_RUSTFLAGS: flags.join('\x1f') } });
-const program = fs.readFileSync(exe), user = path.basename(os.homedir()).split('.')[0].toLowerCase();
+execFileSync('cargo', ['build', '--release', '--locked', '-j', '2', '--target-dir', out], { cwd: root, stdio: 'inherit', env: { ...process.env, CARGO_ENCODED_RUSTFLAGS: flags.join('\x1f'), STEAMTHING_PACKAGED: '1' } });
+const version = read(exe, ['version']).trim(), program = fs.readFileSync(exe), user = path.basename(os.homedir()).split('.')[0].toLowerCase();
 for (const encoding of ['latin1', 'utf16le']) if (program.toString(encoding).toLowerCase().includes(user)) throw new Error('the program still contains the user name');
 
 // Every library that ends up in the program, with the licence it asks to be shipped with.
@@ -25,4 +26,4 @@ fs.writeFileSync(licences, `steamthing.exe contains these libraries.\n\n${texts.
 
 read('git', ['archive', '--format=zip', '-o', zip, `--add-file=${exe}`, `--add-file=${licences}`, 'HEAD', 'themes', 'plugins']);
 const bytes = fs.readFileSync(zip);
-process.stdout.write(`${zip}\n${texts.length} libraries, ${(bytes.length / 1048576).toFixed(1)} MB\nSHA-256 ${createHash('sha256').update(bytes).digest('hex')}\n`);
+process.stdout.write(`${zip}\n${texts.length} libraries, ${(bytes.length / 1048576).toFixed(1)} MB\nSHA-256 ${createHash('sha256').update(bytes).digest('hex')}\n\nPublish with: gh release create v${version} target/dist/SteamThing.zip --title "SteamThing ${version}"\n`);

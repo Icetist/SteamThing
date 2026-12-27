@@ -1,5 +1,5 @@
 //! One thread owns all state and reacts to events; nothing polls while Steam is running or closed.
-use crate::{config::{toggle, Config}, css::{ClassMap, Classes}, http, paths::{read_text, write_atomic, Paths, SHEETS_LINK}, plugin::{self, Plugin}, rules::{folder_stamp, stamp, Ctx, Matcher, RuleSet, Script}, theme, win, ws};
+use crate::{config::{toggle, Config}, css::{ClassMap, Classes}, http, paths::{read_text, write_atomic, Paths, SHEETS_LINK}, plugin::{self, Plugin}, rules::{folder_stamp, stamp, Ctx, Matcher, RuleSet, Script}, theme, update, win, ws};
 use serde::Deserialize;
 use serde_json::{json, value::RawValue, Value};
 use std::{collections::{HashMap, HashSet, VecDeque}, hash::{DefaultHasher, Hash, Hasher}, io, path::PathBuf, rc::Rc, sync::{atomic::{AtomicBool, AtomicU8, Ordering::Relaxed}, mpsc::{Receiver, Sender}, Arc}, time::{Duration, Instant, SystemTime}};
@@ -223,6 +223,7 @@ impl Engine {
         loop {
             if !win::steam_running() {
                 STATUS.store(WAITING, Relaxed);
+                update::apply(&self.paths);
                 win::wait_for_steam_change();
                 (since, delay) = (Instant::now(), FIRST_RETRY);
                 continue;
@@ -516,11 +517,14 @@ impl Engine {
                 return Ok(json!({
                     "themes": theme::scan(&self.paths).iter().map(|t| t.describe(cfg)).collect::<Vec<_>>(),
                     "plugins": plugin::scan(&self.paths).iter().map(|p| p.describe(cfg)).collect::<Vec<_>>(),
+                    "version": update::VERSION,
+                    "updates": update::active().then_some(!cfg.manual_updates),
                 }));
             }
             "ui.theme" if on => { let all = theme::scan(&self.paths); Box::new(move |c| theme::enable(&all, c, &id)) }
             "ui.theme" => Box::new(move |c| toggle(&mut c.themes, &id, false)),
             "ui.plugin" => Box::new(move |c| toggle(&mut c.plugins, &id, on)),
+            "ui.updates" => Box::new(move |c| c.manual_updates = !on),
             "ui.option" => {
                 let (name, value) = (a["name"].as_str().unwrap_or_default().to_owned(), a["value"].as_str().unwrap_or_default().to_owned());
                 Box::new(move |c| { c.options.entry(id).or_default().insert(name, value); })

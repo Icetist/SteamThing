@@ -9,12 +9,13 @@ mod paths;
 mod plugin;
 mod rules;
 mod theme;
+mod update;
 mod win;
 mod ws;
 
 use config::{toggle, Config};
 use paths::Paths;
-use std::{fs::File, io::{self, Write}, path::PathBuf, sync::{atomic::Ordering::Relaxed, mpsc, Mutex, OnceLock}};
+use std::{fs::File, io::{self, Write}, path::PathBuf, sync::{mpsc, Mutex, OnceLock}};
 
 const DEFAULT_PORT: u16 = 8080;
 const MAX_LOG: u64 = 1 << 20;
@@ -37,13 +38,16 @@ const HELP: &str = "SteamThing - themes and plugins for Steam (desktop and Big P
   steamthing plugin on|off <name>
   steamthing install <owner/repo>     download a theme or plugin from GitHub
   steamthing install <theme name>     download a theme from the CSS Loader store
+  steamthing update                   get the latest release now, also while Steam is open
   steamthing import-millennium        copy themes, their settings and quick CSS from Millennium
   steamthing bench                    time loading and applying the current settings
+  steamthing version
 
-Options: --home <dir>  --steam <dir>  --port <n>  --assume-running";
+Options: --home <dir>  --steam <dir>  --port <n>
+For tests: --assume-running  --assume-closed  --updates-from <dir>";
 
 fn run() -> io::Result<()> {
-    let (mut home, mut steam, mut port, mut rest) = (None, None, DEFAULT_PORT, Vec::new());
+    let (mut home, mut steam, mut port, mut previous, mut rest) = (None, None, DEFAULT_PORT, None, Vec::new());
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
         let mut value = || args.next().ok_or_else(|| io::Error::other(format!("{a} needs a value")));
@@ -51,16 +55,20 @@ fn run() -> io::Result<()> {
             "--home" => home = Some(PathBuf::from(value()?)),
             "--steam" => steam = Some(PathBuf::from(value()?)),
             "--port" => port = value()?.parse().map_err(|_| io::Error::other("--port needs a number"))?,
-            "--assume-running" => win::ASSUME_RUNNING.store(true, Relaxed),
+            "--assume-running" | "--assume-closed" => { let _ = win::STEAM_RUNS.set(a == "--assume-running"); }
+            "--updates-from" => { let _ = update::SOURCE.set(PathBuf::from(value()?)); }
+            update::WAIT_FLAG => previous = Some(value()?.parse().map_err(|_| io::Error::other("--wait-for needs a process id"))?),
             _ => rest.push(a),
         }
     }
     let rest: Vec<&str> = rest.iter().map(String::as_str).collect();
     if matches!(rest[..], ["help" | "--help" | "-h"]) { println!("{HELP}"); return Ok(()); }
+    if rest[..] == ["version"] { println!("{}", update::VERSION); return Ok(()); }
     let isolated = home.is_some();
     let p = Paths::discover(home, steam)?;
     match rest[..] {
-        [] => serve(p, port, isolated),
+        [] => serve(p, port, isolated, previous),
+        ["update"] => { println!("{}", update::now(&p, isolated)?); Ok(()) }
         ["quit"] => { println!("{}", if win::quit() { "Stopped." } else { "Not running." }); Ok(()) }
         ["setup"] => { p.setup()?; println!("Done. Restart Steam once, then run steamthing."); Ok(()) }
         ["uninstall"] => { p.teardown()?; if !isolated { win::autostart(false)?; } println!("Removed from Steam. Your files remain in {}", p.root.display()); Ok(()) }
@@ -88,7 +96,9 @@ fn run() -> io::Result<()> {
     }
 }
 
-fn serve(p: Paths, port: u16, isolated: bool) -> io::Result<()> {
+/// `previous` is the process of the older version that this one takes over from.
+fn serve(p: Paths, port: u16, isolated: bool, previous: Option<u32>) -> io::Result<()> {
+    if let Some(pid) = previous { win::wait_for_exit(pid); }
     if !isolated && !win::first_instance() {
         return if win::show_menu() { Ok(()) } else { Err(io::Error::other("SteamThing is already running")) };
     }
@@ -98,6 +108,7 @@ fn serve(p: Paths, port: u16, isolated: bool) -> io::Result<()> {
     let file = if too_big { File::create(&log)? } else { File::options().create(true).append(true).open(&log)? };
     let _ = LOG.set(Mutex::new(file));
     win::detach_console();
+    update::begin(p.clone(), isolated);
     if let Err(e) = p.setup() { log!("setup: {e}"); }
     let (tx, rx) = mpsc::channel();
     win::watch(&p.root, tx.clone())?;

@@ -39,16 +39,22 @@ pub fn github(p: &Paths, repo: &str) -> io::Result<String> {
     Ok(unpack(p, &zip, name)?.display().to_string())
 }
 
-/// Extracts an archive holding one folder and moves that folder to where its kind belongs.
-fn unpack(p: &Paths, zip: &[u8], name: &str) -> io::Result<PathBuf> {
-    let tmp = p.local.join("install");
-    if tmp.exists() { fs::remove_dir_all(&tmp)?; }
+/// Extracts an archive to the folder `x` in `tmp`, which is emptied first.
+pub fn untar(zip: &[u8], tmp: &Path) -> io::Result<()> {
+    if tmp.exists() { fs::remove_dir_all(tmp)?; }
     fs::create_dir_all(tmp.join("x"))?;
     fs::write(tmp.join("a.zip"), zip)?;
     // Windows ships bsdtar, which reads zip and refuses entries that point outside the target.
     let tar = Path::new(&std::env::var_os("SystemRoot").unwrap_or("C:\\Windows".into())).join("System32\\tar.exe");
-    let out = Command::new(tar).args(["-xf", "a.zip", "-C", "x"]).current_dir(&tmp).creation_flags(CREATE_NO_WINDOW).output()?;
+    let out = Command::new(tar).args(["-xf", "a.zip", "-C", "x"]).current_dir(tmp).creation_flags(CREATE_NO_WINDOW).output()?;
     if !out.status.success() { return Err(io::Error::other(String::from_utf8_lossy(&out.stderr).into_owned())); }
+    Ok(())
+}
+
+/// Extracts an archive holding one folder and moves that folder to where its kind belongs.
+fn unpack(p: &Paths, zip: &[u8], name: &str) -> io::Result<PathBuf> {
+    let tmp = p.local.join("install");
+    untar(zip, &tmp)?;
     let src = fs::read_dir(tmp.join("x"))?.next().ok_or_else(|| io::Error::other("empty archive"))??.path();
     let is = |f: &str| src.join(f).is_file();
     let dest = if is("skin.json") || is("theme.json") { p.themes().join(name) }
@@ -83,7 +89,7 @@ pub fn millennium(p: &Paths) -> io::Result<String> {
     Ok(format!("Copied themes: {}. Settings imported.", if copied.is_empty() { "none (already present)".into() } else { copied.join(", ") }))
 }
 
-fn copy_tree(from: &Path, to: &Path) -> io::Result<()> {
+pub fn copy_tree(from: &Path, to: &Path) -> io::Result<()> {
     fs::create_dir_all(to)?;
     for e in fs::read_dir(from)? {
         let e = e?;
