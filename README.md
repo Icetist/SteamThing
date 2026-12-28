@@ -29,7 +29,7 @@ If you've never opened Steam on this PC, open it and sign in once.
 
 If you use Millennium, close Steam and turn it off first by renaming `wsock32.dll` in the Steam folder and `version.dll` in both `bin\cef\cef.win64` and `bin\cef\cef.win7x64`. Steam's debugging port stays closed while the first one is loaded. If you leave the other two, Steam waits about half a second for every local file it opens.
 
-Then paste this into PowerShell. It downloads the [latest release](https://github.com/Icetist/SteamThing/releases/latest), sets it up, and turns on the Mica theme and the new Big Picture:
+Then paste this into PowerShell. It downloads the [latest release](https://github.com/Icetist/SteamThing/releases/latest), sets it up, turns on the Mica theme and the new Big Picture, and makes SteamThing start with Windows:
 
 ```powershell
 $dir = "$env:LOCALAPPDATA\Programs\SteamThing"
@@ -42,11 +42,12 @@ Copy-Item -Recurse -Force "$dir\themes\*" $env:APPDATA\SteamThing\themes
 Copy-Item -Recurse -Force "$dir\plugins\*" $env:APPDATA\SteamThing\plugins
 steamthing theme on Mica
 steamthing plugin on big-picture
+Set-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Run SteamThing ('"' + "$dir\steamthing.exe" + '"')
 ```
 
 Restart Steam once with Steam > Exit, because closing its window leaves it running. Then start `steamthing`. It has no window and no tray icon. It waits for Steam, and connects when Steam opens.
 
-The `steamthing` alias lasts until you close PowerShell.
+The last line makes it start with Windows. Leave it out if you don't want that, or turn it off later: start `steamthing` while it's already running and untick Start with Windows. The alias lasts until you close PowerShell.
 
 ### Updates
 
