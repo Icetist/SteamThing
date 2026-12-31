@@ -65,7 +65,7 @@
 
   // A world left over from a previous run of SteamThing must not keep acting on this page.
   if (!globalThis.__stfirst) { globalThis.__stfirst = true; document.dispatchEvent(new Event(RETIRE)); }
-  document.addEventListener(RETIRE, () => { globalThis.__st.stop(); globalThis.__stpanel?.retire(); globalThis.__stmenu?.retire(); globalThis.__stp?.keep([]); }, { signal: life.signal });
+  document.addEventListener(RETIRE, () => { globalThis.__st.stop(); globalThis.__stpanel?.retire(); globalThis.__stidler?.retire(); globalThis.__stmenu?.retire(); globalThis.__stp?.keep([]); }, { signal: life.signal });
 
   if (!WEB && SELECTORS.length) deep.observe(document, { childList: true, subtree: true });
   if (document.documentElement) ready();

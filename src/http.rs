@@ -1,4 +1,4 @@
-//! HTTPS through WinHTTP: the system's TLS stack and proxy settings, nothing to bundle.
+//! HTTPS through WinHTTP: the system's TLS stack and proxy settings, nothing to bundle. Plain HTTP only within this PC.
 use std::{ffi::c_void, io, ptr::{null, null_mut}};
 use windows_sys::Win32::Networking::WinHttp::*;
 
@@ -6,6 +6,8 @@ const MAX_BODY: usize = 32 << 20;
 const TIMEOUT_MS: i32 = 15_000;
 /// gzip and deflate; windows-sys does not export the combined constant.
 const DECOMPRESS_ALL: u32 = 3;
+/// Followed by a port number: a program on this PC.
+pub const LOCAL: &str = "http://127.0.0.1:";
 
 struct Handle(*mut c_void);
 impl Drop for Handle { fn drop(&mut self) { unsafe { WinHttpCloseHandle(self.0); } } }
@@ -27,8 +29,12 @@ pub fn get(url: &str) -> io::Result<Vec<u8>> {
 }
 
 pub fn send(r: &Request) -> io::Result<(u32, Vec<u8>)> {
-    let rest = r.url.strip_prefix("https://").ok_or_else(|| io::Error::other("only https:// is allowed"))?;
+    let local = r.url.starts_with(LOCAL);
+    let rest = r.url.strip_prefix(if local { "http://" } else { "https://" }).ok_or_else(|| io::Error::other("only https:// is allowed"))?;
     let cut = rest.find(['/', '?', '#']).unwrap_or(rest.len());
+    let (host, port) = if local { rest[..cut].split_once(':').and_then(|(h, p)| Some((h, p.parse().ok()?))).ok_or_else(|| io::Error::other("invalid port"))? } else { (&rest[..cut], 443) };
+    // A proxy would look for the program on its own machine.
+    let (proxy, secure) = if local { (WINHTTP_ACCESS_TYPE_NO_PROXY, 0) } else { (WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_FLAG_SECURE) };
     let path = rest[cut..].split('#').next().unwrap_or("");
     let path = if path.starts_with('/') { path.to_owned() } else { format!("/{path}") };
     // A chosen Host would let a request reach a site outside the plugin's allow-list.
@@ -40,10 +46,10 @@ pub fn send(r: &Request) -> io::Result<(u32, Vec<u8>)> {
     // SAFETY: every pointer passed below refers to a live, NUL-terminated or length-given buffer,
     // and handles are closed by `Handle` in reverse order of creation.
     unsafe {
-        let s = own(WinHttpOpen(wide(concat!("steamthing/", env!("CARGO_PKG_VERSION"))).as_ptr(), WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, null(), null(), 0))?;
+        let s = own(WinHttpOpen(wide(concat!("steamthing/", env!("CARGO_PKG_VERSION"))).as_ptr(), proxy, null(), null(), 0))?;
         check(WinHttpSetTimeouts(s.0, TIMEOUT_MS, TIMEOUT_MS, TIMEOUT_MS, TIMEOUT_MS))?;
-        let c = own(WinHttpConnect(s.0, wide(&rest[..cut]).as_ptr(), 443, 0))?;
-        let q = own(WinHttpOpenRequest(c.0, wide(r.method).as_ptr(), wide(&path).as_ptr(), null(), null(), null(), WINHTTP_FLAG_SECURE))?;
+        let c = own(WinHttpConnect(s.0, wide(host).as_ptr(), port, 0))?;
+        let q = own(WinHttpOpenRequest(c.0, wide(r.method).as_ptr(), wide(&path).as_ptr(), null(), null(), null(), secure))?;
         let set = |opt: u32, v: u32| check(WinHttpSetOption(q.0, opt, &v as *const u32 as *const c_void, 4));
         set(WINHTTP_OPTION_DECOMPRESSION, DECOMPRESS_ALL)?;
         if !r.follow { set(WINHTTP_OPTION_REDIRECT_POLICY, WINHTTP_OPTION_REDIRECT_POLICY_NEVER)?; }

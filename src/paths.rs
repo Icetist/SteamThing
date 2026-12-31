@@ -144,6 +144,21 @@ pub fn write_atomic(p: &Path, data: &[u8]) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn saving_works_while_others_read_the_file() {
+        let file = std::env::temp_dir().join(format!("steamthing-save-{}.json", std::process::id()));
+        write_atomic(&file, b"0").unwrap();
+        let done = std::sync::atomic::AtomicBool::new(false);
+        let failed = std::thread::scope(|s| {
+            for _ in 0..3 { s.spawn(|| while !done.load(std::sync::atomic::Ordering::Relaxed) { assert!(!read_text(&file).unwrap().is_empty()); }); }
+            let failed: Vec<_> = (0..150).filter_map(|n| write_atomic(&file, n.to_string().as_bytes()).err()).collect();
+            done.store(true, std::sync::atomic::Ordering::Relaxed);
+            failed
+        });
+        let _ = fs::remove_file(&file);
+        assert!(failed.is_empty(), "{} of 150 failed, first: {}", failed.len(), failed[0]);
+    }
     #[test]
     fn startup_movie_comes_and_goes_but_never_replaces_someone_elses() {
         let root = std::env::temp_dir().join(format!("steamthing-movie-{}", std::process::id()));

@@ -3,11 +3,12 @@
 import { spawn, execFileSync } from 'node:child_process';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import https from 'node:https'; import net from 'node:net';
 import assert from 'node:assert/strict';
+import { buildAsf } from './fake-asf.mjs';
 
 const EXE = process.argv[2] ?? 'target/x86_64-pc-windows-msvc/release/steamthing.exe';
 const CHROME = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const SLOW = Number(process.env.SLOW ?? 1);
-const PORT = 9391, WEB_PORT = 9392;
+const PORT = 9391, WEB_PORT = 9392, ASF_PORT = 9393;
 // A loopback address of its own, so the usual https port is free on it.
 const SITE = '127.93.91.1';
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'steamthing-e2e-'));
@@ -21,7 +22,12 @@ async function until(what, f, ms = 8000) {
 }
 
 // --- fake Steam folder, theme in each format, plugin
-put('steam/steamui/index.html', '<!doctype html><title>Steam</title><body class="x"><div class="app">hi</div>');
+put('steam/steamui/index.html', `<!doctype html><title>Steam</title><body class="x"><div class="app">hi</div><script>
+  const game = (appid, display_name, rt_last_time_played, more) => ({ appid, display_name, app_type: 1, rt_last_time_played, minutes_playtime_forever: 90, ...more });
+  window.appStore = { allApps: [game(10, 'Older', 5), game(20, 'Newer', 9), game(30, 'Secret', 8), game(40, 'Lent', 7, { BIsBorrowed: () => true }), game(50, 'A Tool', 6, { app_type: 4 })], GetCachedVerticalCapsuleURL: () => [] };
+  window.collectionStore = { BIsHidden: (id) => id === 30 };
+  // The browser with the store, which Steam draws over its window.
+  window.MainWindowBrowserManager = { m_history: { location: { pathname: '/browser/' } }, m_browser: { shown: true, SetVisible(on) { this.shown = on; } } };</script>`);
 put('steam/steamui/shared.html', '<!doctype html><title>SharedJSContext</title><body>');
 const T = 'home/roaming/themes/Mill Theme/';
 put(T + 'skin.json', { name: 'Mill Theme', author: 'a', 'Steam-WebKit': 'web.css', UseDefaultPatches: true, RootColors: 'root.css',
@@ -88,7 +94,7 @@ let failed = false;
 try {
   await until('chrome', list, 15000);
   await open('https://steamloopback.host/index.html'); await open('https://steamloopback.host/shared.html'); await open('https://store.steampowered.com/app/1');
-  const start = () => { app = spawn(EXE, ['--home', at('home'), '--steam', at('steam'), '--port', String(PORT), '--assume-running', '--updates-from', at('releases')], { stdio: 'inherit' }); };
+  const start = () => { app = spawn(EXE, ['--home', at('home'), '--steam', at('steam'), '--port', String(PORT), '--assume-running', '--updates-from', at('releases'), '--asf', at('asf')], { stdio: 'inherit' }); };
   start();
 
   const main = await attach((t) => t.url.endsWith('/index.html'));
@@ -173,10 +179,54 @@ try {
   const panels = () => main.js(`[...document.body.children].filter((e) => getComputedStyle(e).zIndex === '2147483647').length`);
   await logo.js(`document.getElementById('steamthing-menu-item').click()`);
   await until('panel from the logo menu', async () => (await panels()) === 1); ok('Steam logo menu gets a SteamThing entry that opens the settings in the main window');
+  const storeView = (js = 'shown') => main.js(`MainWindowBrowserManager.m_browser.${js}`), escape = async () => { for (const type of ['keyDown', 'keyUp']) await main.cmd('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); };
+  const reopen = async () => { await logo.js(`document.getElementById('steamthing-menu-item').click()`); await until('store hidden', async () => (await storeView()) === false); };
+  await until('store hidden', async () => (await storeView()) === false); await storeView('SetVisible(true)'); assert.equal(await storeView(), false);
+  await escape(); await until('store back', async () => (await storeView()) === true); ok('the store makes room for the settings and comes back afterwards');
+  await reopen(); await storeView('SetVisible(false)'); await escape(); await until('panel closed', async () => (await panels()) === 0); await sleep(100); assert.equal(await storeView(), false);
+  await storeView('SetVisible(true)'); assert.equal(await storeView(), true); ok('the store stays away if Steam left it meanwhile, and obeys Steam again');
+  await reopen();
+
+  // --- the game idler: only with ArchiSteamFarm on the PC
+  const redraw = () => logo.js(`document.querySelector('div').innerHTML='<div role="menuitem" class="mi">Settings</div><hr><div role="menuitem" class="mi">Exit</div>'`);
+  await sleep(300); assert.equal(await entries(), 'Settings:mi,SteamThing:mi,Exit:mi'); ok('no idler in the logo menu without ArchiSteamFarm');
+  const asf = buildAsf(at('asf'), ASF_PORT);
+  await redraw(); await until('idler entry', async () => (await entries()) === 'Settings:mi,SteamThing:mi,Idle a game:mi,Exit:mi'); ok('with ArchiSteamFarm the idler appears right below SteamThing');
+  await main.cmd('DOM.enable');
+  const tree = async () => { await main.cmd('DOM.getDocument'); return (await main.cmd('DOM.getFlattenedDocument', { depth: -1, pierce: true })).result.nodes; };
+  const attrOf = (n, k) => { const i = n.attributes?.indexOf(k) ?? -1; return i < 0 ? null : n.attributes[i + 1]; };
+  const texts = async (tag) => { const all = await tree(); return all.filter((n) => n.nodeName === tag).map((n) => all.filter((t) => t.parentId === n.nodeId && t.nodeName === '#text').map((t) => t.nodeValue).join('')); };
+  const press = async (find) => {
+    const node = await until('button', async () => { const all = await tree(); return all.find((n) => n.nodeName === 'BUTTON' && find(n, all)); });
+    const q = (await main.cmd('DOM.getBoxModel', { nodeId: node.nodeId })).result.model.content;
+    for (const type of ['mousePressed', 'mouseReleased']) await main.cmd('Input.dispatchMouseEvent', { type, x: q[0] + 8, y: q[1] + 8, button: 'left', clickCount: 1 });
+  };
+  const pick = (name) => press((n) => attrOf(n, 'title') === name), isStop = (n, all) => all.some((t) => t.parentId === n.nodeId && t.nodeValue === 'Stop');
+  const says = async (text) => { const seen = []; try { await until(text, async () => { const now = [...await texts('B'), ...await texts('SMALL')].join(' / '); if (seen.at(-1) !== now) seen.push(now); return (await texts('B')).includes(text); }, 12000); } catch (e) { throw new Error(`${e.message}; the picker said: ${seen.join(' -> ')}`); } };
+  await logo.js(`document.getElementById('steamthing-idler-item').click()`);
+  await until('games', async () => (await tree()).filter((n) => n.nodeName === 'BUTTON').map((n) => attrOf(n, 'title')).filter(Boolean).join() === 'Newer,Older'); ok('idler lists owned games, last played first, without hidden, lent and other apps');
+  if (process.env.SHOT_IDLER) fs.writeFileSync(process.env.SHOT_IDLER, Buffer.from((await main.cmd('Page.captureScreenshot')).result.data, 'base64'));
+  assert.equal(asf.alive(), false); await pick('Older'); await says('Starting Older'); await says('Idling Older');
+  // The stand-in turns to its own game a while after signing in, as the real one does.
+  assert.equal(asf.state().playing, 10); assert.ok(asf.state().args.includes('--service')); ok('a click starts ArchiSteamFarm unseen and the chosen game wins over the one in its settings');
+  await until('label', async () => /Idling Older:mi/.test(await entries()));
+  await pick('Newer'); await says('Idling Newer'); assert.equal(asf.state().playing, 20); ok('another click switches the game');
+  await press(isStop); await until('stopped', async () => !asf.alive(), 10000); await until('label', async () => /Idle a game:mi/.test(await entries())); ok('Stop ends the ArchiSteamFarm it started');
+  await asf.start(); await until('signed in', () => asf.state().playing === asf.OWN_GAME, 15000);
+  await pick('Older'); await says('Idling Older'); assert.equal(asf.state().playing, 10);
+  await press(isStop); await until('own game again', () => asf.state().playing === asf.OWN_GAME); assert.equal(asf.alive(), true); ok('Stop hands an ArchiSteamFarm of the user back to its own settings');
+  // Until the picker shows that it has stopped, it takes no clicks.
+  await says('Nothing is idling'); await asf.need('sign in'); await pick('Older'); await until('advice', async () => (await texts('SMALL')).some((t) => /sign in again/.test(t))); ok('says what to do when ArchiSteamFarm lost its sign-in');
+  // Its outer program closes a moment later, and on Windows Node's own retries do not wait for that.
+  await asf.exit(); await until('stand-in closed', async () => { try { fs.rmSync(at('asf/ArchiSteamFarm.exe'), { force: true }); return true; } catch { return false; } }, 5000);
+  await redraw(); await until('entry gone', async () => (await entries()) === 'Settings:mi,SteamThing:mi,Exit:mi'); ok('the idler leaves the menu with ArchiSteamFarm');
+  assert.deepEqual(await texts('H1'), ['Idle a game']); await logo.js(`document.getElementById('steamthing-menu-item').click()`);
+  await until('panel instead of idler', async () => (await texts('H1')).join() === 'SteamThing'); assert.equal(await storeView(), false); ok('settings and idler take each other\'s place');
+
   const key = (type) => main.cmd('Input.dispatchKeyEvent', { type, modifiers: 10, key: 'K', code: 'KeyK', windowsVirtualKeyCode: 75 });
   await key('keyDown'); await key('keyUp'); await until('panel closed', async () => (await panels()) === 0);
   await key('keyDown'); await key('keyUp'); await sleep(400);
-  await main.cmd('DOM.enable'); await main.cmd('DOM.getDocument');
+  await main.cmd('DOM.getDocument');
   const nodes = (await main.cmd('DOM.getFlattenedDocument', { depth: -1, pierce: true })).result.nodes;
   const attr = (n, k) => { const i = n.attributes?.indexOf(k) ?? -1; return i < 0 ? null : n.attributes[i + 1]; };
   assert.equal(nodes.filter((n) => n.nodeName === 'H1').length, 1, 'only one panel, although SteamThing was restarted');
@@ -206,6 +256,7 @@ finally {
   const log = at('home/local/log.txt'); if (fs.existsSync(log)) console.log('--- log\n' + fs.readFileSync(log, 'utf8').slice(0, 3000));
   // The next run cannot open its debugging port while this Chrome still holds it.
   const gone = (p) => p && p.exitCode === null && p.signalCode === null ? new Promise((r) => { p.once('exit', r); p.kill(); }) : null;
+  await fetch(`http://127.0.0.1:${ASF_PORT}/Api/ASF/Exit`, { method: 'POST' }).catch(() => {});
   await Promise.all([gone(app), gone(chrome)]); server.close(); server.closeAllConnections(); site.close();
   await sleep(500);
   // Unlink the junction before the recursive delete.

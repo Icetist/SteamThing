@@ -4,6 +4,7 @@ mod config;
 mod css;
 mod engine;
 mod http;
+mod idler;
 mod import;
 mod paths;
 mod plugin;
@@ -44,16 +45,17 @@ const HELP: &str = "SteamThing - themes and plugins for Steam (desktop and Big P
   steamthing version
 
 Options: --home <dir>  --steam <dir>  --port <n>
-For tests: --assume-running  --assume-closed  --updates-from <dir>";
+For tests: --assume-running  --assume-closed  --updates-from <dir>  --asf <dir>";
 
 fn run() -> io::Result<()> {
-    let (mut home, mut steam, mut port, mut previous, mut rest) = (None, None, DEFAULT_PORT, None, Vec::new());
+    let (mut home, mut steam, mut asf, mut port, mut previous, mut rest) = (None, None, None, DEFAULT_PORT, None, Vec::new());
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
         let mut value = || args.next().ok_or_else(|| io::Error::other(format!("{a} needs a value")));
         match a.as_str() {
             "--home" => home = Some(PathBuf::from(value()?)),
             "--steam" => steam = Some(PathBuf::from(value()?)),
+            "--asf" => asf = Some(PathBuf::from(value()?)),
             "--port" => port = value()?.parse().map_err(|_| io::Error::other("--port needs a number"))?,
             "--assume-running" | "--assume-closed" => { let _ = win::STEAM_RUNS.set(a == "--assume-running"); }
             "--updates-from" => { let _ = update::SOURCE.set(PathBuf::from(value()?)); }
@@ -65,11 +67,14 @@ fn run() -> io::Result<()> {
     if matches!(rest[..], ["help" | "--help" | "-h"]) { println!("{HELP}"); return Ok(()); }
     if rest[..] == ["version"] { println!("{}", update::VERSION); return Ok(()); }
     let isolated = home.is_some();
+    // A copy with a home of its own never touches the user's ArchiSteamFarm.
+    if isolated || asf.is_some() { let _ = idler::ONLY.set(asf); }
     let p = Paths::discover(home, steam)?;
     match rest[..] {
         [] => serve(p, port, isolated, previous),
         ["update"] => { println!("{}", update::now(&p, isolated)?); Ok(()) }
         ["quit"] => { println!("{}", if win::quit() { "Stopped." } else { "Not running." }); Ok(()) }
+        ["setup"] if !isolated && (win::is_other_user() || win::steam_is_elsewhere()) => Err(io::Error::other("this window belongs to another Windows account than the one you use Steam with. Nothing was set up. Open PowerShell from the Start menu without \"Run as administrator\" and try again there.")),
         ["setup"] => { p.setup()?; println!("Done. Restart Steam once, then run steamthing."); Ok(()) }
         ["uninstall"] => { p.teardown()?; if !isolated { win::autostart(false)?; } println!("Removed from Steam. Your files remain in {}", p.root.display()); Ok(()) }
         ["list"] => {
@@ -110,6 +115,7 @@ fn serve(p: Paths, port: u16, isolated: bool, previous: Option<u32>) -> io::Resu
     win::detach_console();
     update::begin(p.clone(), isolated);
     if let Err(e) = p.setup() { log!("setup: {e}"); }
+    idler::keep(p.clone());
     let (tx, rx) = mpsc::channel();
     win::watch(&p.root, tx.clone())?;
     let paths = p.clone();

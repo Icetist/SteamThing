@@ -2,7 +2,7 @@
 use crate::{config::{toggle, Config}, engine::{self, Msg, STATUS}, paths::Paths, plugin, theme};
 use std::{io, os::windows::process::CommandExt, path::Path, process::Command, ptr::{null, null_mut}, sync::{atomic::Ordering::Relaxed, mpsc::Sender, OnceLock}, time::Duration};
 use windows_sys::Win32::{
-    Foundation::*, Storage::FileSystem::*, System::{Console::*, LibraryLoader::GetModuleHandleW, Registry::*, Threading::*},
+    Foundation::*, Security::{GetLengthSid, GetTokenInformation, TokenUser, TOKEN_QUERY, TOKEN_USER}, Storage::FileSystem::*, System::{Console::*, Diagnostics::ToolHelp::*, LibraryLoader::GetModuleHandleW, Registry::*, RemoteDesktop::ProcessIdToSessionId, Threading::*},
     UI::{Shell::*, WindowsAndMessaging::*},
 };
 
@@ -24,19 +24,97 @@ pub fn reg_string(key: &str, name: &str) -> Option<String> {
     (r == 0).then(|| String::from_utf16_lossy(&buf[..(len as usize / 2).saturating_sub(1)]))
 }
 
+/// A number Steam keeps about itself while it runs; 0 if there is none.
+fn steam_number(name: &str) -> u32 {
+    let (mut n, mut len) = (0u32, 4u32);
+    // SAFETY: plain out-parameters of the stated sizes.
+    let r = unsafe { RegGetValueW(HKEY_CURRENT_USER, wide(STEAM_PROCESS).as_ptr(), wide(name).as_ptr(), RRF_RT_REG_DWORD, null_mut(), (&mut n as *mut u32).cast(), &mut len) };
+    if r == 0 { n } else { 0 }
+}
+
+/// The account Steam is signed in with, as the long number the web uses; None while nobody is.
+pub fn steam_account() -> Option<u64> {
+    const FIRST_ACCOUNT: u64 = 76_561_197_960_265_728;
+    if STEAM_RUNS.get().is_some() { return None; }
+    match steam_number("ActiveUser") { 0 => None, n => Some(FIRST_ACCOUNT + u64::from(n)) }
+}
+
 pub fn steam_running() -> bool {
     if let Some(runs) = STEAM_RUNS.get() { return *runs; }
-    let (mut pid, mut len, mut code) = (0u32, 4u32, 0u32);
-    // SAFETY: plain out-parameters of the stated sizes; the process handle is closed below.
+    is_alive(steam_number("pid"))
+}
+
+/// Whether Steam is open on this desktop as another Windows user, usually because SteamThing was started from an
+/// administrator's window. That Steam cannot read this user's themes, so connecting to it would be of no use.
+pub fn steam_is_elsewhere() -> bool { STEAM_RUNS.get().is_none() && !steam_running() && is_open("steam.exe") }
+
+fn is_alive(pid: u32) -> bool {
+    if pid == 0 { return false; }
+    let mut code = 0u32;
+    // SAFETY: `code` is a plain out-parameter; the process handle is closed below.
     unsafe {
-        let r = RegGetValueW(HKEY_CURRENT_USER, wide(STEAM_PROCESS).as_ptr(), wide("pid").as_ptr(), RRF_RT_REG_DWORD, null_mut(), (&mut pid as *mut u32).cast(), &mut len);
-        if r != 0 || pid == 0 { return false; }
         let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
         if h.is_null() { return false; }
         let alive = GetExitCodeProcess(h, &mut code) != 0 && code == STILL_ACTIVE as u32;
         CloseHandle(h);
         alive
     }
+}
+
+/// Whether this runs as another Windows user than the one at the desktop, as in an administrator's window that asked for
+/// a different account. Everything would go to that account, where Steam never runs.
+pub fn is_other_user() -> bool {
+    let mut pid = 0;
+    // SAFETY: a window that has gone away leaves `pid` at 0.
+    unsafe { GetWindowThreadProcessId(GetShellWindow(), &mut pid); }
+    pid != 0 && !is_mine(pid)
+}
+
+/// Whether the same Windows user runs this process. Windows shows another user's only to some, so not knowing means no.
+fn is_mine(pid: u32) -> bool { user_of(pid).is_some_and(|u| user_of(std::process::id()).is_none_or(|me| me == u)) }
+
+fn user_of(pid: u32) -> Option<Vec<u8>> {
+    // SAFETY: both handles are checked and closed once. `buf` is large enough for the longest user id and aligned for
+    // TOKEN_USER, whose pointer leads into `buf` itself.
+    unsafe {
+        let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if process.is_null() { return None; }
+        let (mut token, mut buf, mut len) = (null_mut(), [0u64; 16], 0u32);
+        let opened = OpenProcessToken(process, TOKEN_QUERY, &mut token) != 0;
+        CloseHandle(process);
+        if !opened { return None; }
+        let known = GetTokenInformation(token, TokenUser, buf.as_mut_ptr().cast(), size_of_val(&buf) as u32, &mut len) != 0;
+        CloseHandle(token);
+        if !known { return None; }
+        let sid = (*buf.as_ptr().cast::<TOKEN_USER>()).User.Sid;
+        Some(std::slice::from_raw_parts(sid.cast::<u8>(), GetLengthSid(sid) as usize).to_vec())
+    }
+}
+
+/// Whether a program of this name runs on this desktop. Needs no rights over it, so it also finds a Steam that
+/// was started as another user. Takes a few milliseconds.
+fn is_open(name: &str) -> bool {
+    // SAFETY: the snapshot is checked, closed once, and `e` has its size set as the call requires.
+    unsafe {
+        let all = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+        if all == INVALID_HANDLE_VALUE { return false; }
+        let mut e = PROCESSENTRY32W { dwSize: size_of::<PROCESSENTRY32W>() as u32, ..std::mem::zeroed() };
+        let (mut more, mut found) = (Process32FirstW(all, &mut e), false);
+        while more != 0 && !found {
+            let len = e.szExeFile.iter().position(|c| *c == 0).unwrap_or(e.szExeFile.len());
+            found = String::from_utf16_lossy(&e.szExeFile[..len]).eq_ignore_ascii_case(name) && on_this_desktop(e.th32ProcessID);
+            more = Process32NextW(all, &mut e);
+        }
+        CloseHandle(all);
+        found
+    }
+}
+
+/// False for programs of someone else who is signed in to this PC as well.
+fn on_this_desktop(pid: u32) -> bool {
+    let (mut theirs, mut ours) = (0u32, 0u32);
+    // SAFETY: plain out-parameters.
+    unsafe { ProcessIdToSessionId(pid, &mut theirs) != 0 && ProcessIdToSessionId(std::process::id(), &mut ours) != 0 && theirs == ours }
 }
 
 /// Sleeps in the kernel until Steam writes its process id.
@@ -134,6 +212,13 @@ fn running_window() -> Option<HWND> {
     (!hwnd.is_null()).then_some(hwnd)
 }
 
+/// The letters of the hard disks, as "C:\\".
+pub fn drives() -> Vec<std::path::PathBuf> {
+    const FIXED: u32 = 3;
+    // SAFETY: the path is a live NUL-terminated string.
+    unsafe { let all = GetLogicalDrives(); ('A'..='Z').enumerate().filter(|(i, _)| all >> i & 1 == 1).map(|(_, c)| format!("{c}:\\")).filter(|d| GetDriveTypeW(wide(d).as_ptr()) == FIXED).map(Into::into).collect() }
+}
+
 /// Asks the running instance to show its menu. False if it has no window.
 pub fn show_menu() -> bool {
     // SAFETY: posting to a window that has just gone away only fails.
@@ -209,7 +294,9 @@ unsafe fn menu(hwnd: HWND, p: &Paths) {
     add(0, match STATUS.load(Relaxed) {
         engine::CONNECTED => "Connected to Steam (Ctrl+Shift+K opens settings)",
         engine::BLOCKED => "Not connected: restart Steam, and disable Millennium",
-        _ => "Waiting for Steam",
+        engine::CONNECTING => "Steam is open, connecting",
+        _ if steam_is_elsewhere() => "Steam is open under another Windows account: install SteamThing from there",
+        _ => "Waiting for Steam to open",
     }, MF_GRAYED);
     AppendMenuW(m, MF_SEPARATOR, 0, null());
     for (i, t) in themes.iter().enumerate() { add(CMD_THEME + i, &format!("Theme: {}", t.id), mark(cfg.themes.contains(&t.id))); }
@@ -233,4 +320,26 @@ unsafe fn menu(hwnd: HWND, p: &Paths) {
         _ => Ok(()),
     };
     if let Err(e) = result { crate::log!("{e}"); }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn finds_a_running_program_by_name_and_by_id() {
+        let me = std::env::current_exe().unwrap().file_name().unwrap().to_string_lossy().to_uppercase();
+        let start = std::time::Instant::now();
+        assert!(!is_open("no-such-program.exe"));
+        println!("looking through every program took {:?}", start.elapsed());
+        assert!(is_open(&me));
+        assert!(is_alive(std::process::id()) && !is_alive(0));
+    }
+
+    #[test]
+    fn tells_the_users_own_programs_from_others() {
+        const SYSTEM: u32 = 4;
+        assert!(is_mine(std::process::id()) && !is_mine(SYSTEM) && !is_mine(0));
+        assert!(!is_other_user());
+    }
 }

@@ -100,14 +100,17 @@ globalThis.__stpanel ??= (() => {
   };
   const close = () => { host?.remove(); host = null; };
   const open = () => {
-    host = el('div');
+    globalThis.__stidler?.hide();
+    host = el('div', { role: 'dialog', ariaLabel: 'SteamThing settings' });
     const root = host.attachShadow({ mode: 'closed' });
     const sheet = new CSSStyleSheet(); sheet.replaceSync(STYLE); root.adoptedStyleSheets = [sheet];
     search = el('input', { type: 'search', placeholder: 'Search settings', oninput: filter });
     main = el('main'); [nav, about] = [0, 0].map(() => el('div', { style: 'display:contents' }));
-    root.append(el('div', { className: 'back', onclick: close }), el('div', { className: 'box', role: 'dialog', ariaLabel: 'SteamThing settings' },
+    root.append(el('div', { className: 'back', onclick: close }), el('div', { className: 'box' },
       el('nav', {}, el('h1', { textContent: 'SteamThing' }), search, nav, about, el('button', { textContent: 'Close', onclick: close, style: 'margin-top:12px;justify-content:center;background:#ffffff14' })), main));
+    host.dataset.steamthingDialog = '';
     document.body.append(host);
+    globalThis.__stb(JSON.stringify({ m: 'cover' }));
     search.focus();
     return draw().catch(fail);
   };
@@ -116,5 +119,5 @@ globalThis.__stpanel ??= (() => {
     if (e.ctrlKey && e.shiftKey && e.code === 'KeyK') { e.preventDefault(); e.stopPropagation(); host ? close() : open(); }
     else if (e.key === 'Escape' && host) { e.stopPropagation(); close(); }
   }, { capture: true, signal: life.signal });
-  return { show() { if (!host) open(); }, retire() { life.abort(); close(); } };
+  return { show() { if (!host) open(); }, hide: close, retire() { life.abort(); close(); } };
 })();

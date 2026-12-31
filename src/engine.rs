@@ -1,5 +1,5 @@
 //! One thread owns all state and reacts to events; nothing polls while Steam is running or closed.
-use crate::{config::{toggle, Config}, css::{ClassMap, Classes}, http, paths::{read_text, write_atomic, Paths, SHEETS_LINK}, plugin::{self, Plugin}, rules::{folder_stamp, stamp, Ctx, Matcher, RuleSet, Script}, theme, update, win, ws};
+use crate::{config::{toggle, Config}, css::{ClassMap, Classes}, http, idler, paths::{read_text, write_atomic, Paths, SHEETS_LINK}, plugin::{self, Plugin}, rules::{folder_stamp, stamp, Ctx, Matcher, RuleSet, Script}, theme, update, win, ws};
 use serde::Deserialize;
 use serde_json::{json, value::RawValue, Value};
 use std::{collections::{HashMap, HashSet, VecDeque}, hash::{DefaultHasher, Hash, Hasher}, io, path::PathBuf, rc::Rc, sync::{atomic::{AtomicBool, AtomicU8, Ordering::Relaxed}, mpsc::{Receiver, Sender}, Arc}, time::{Duration, Instant, SystemTime}};
@@ -8,6 +8,9 @@ const CORE_JS: &str = include_str!("js/core.js");
 const API_JS: &str = include_str!("js/api.js");
 const PANEL_JS: &str = include_str!("js/panel.js");
 const MENU_JS: &str = include_str!("js/menu.js");
+const IDLER_JS: &str = include_str!("js/idler.js");
+const GAMES_JS: &str = include_str!("js/games.js");
+const COVER_JS: &str = include_str!("js/cover.js");
 const MAIN_WINDOW: &str = "Steam";
 /// The menu under the Steam logo.
 const LOGO_MENU: &str = "Steam Root Menu";
@@ -30,8 +33,12 @@ pub const WAITING: u8 = 0;
 pub const CONNECTED: u8 = 1;
 /// Steam runs but its debugging port is closed.
 pub const BLOCKED: u8 = 2;
+/// Steam runs and has not answered yet.
+pub const CONNECTING: u8 = 3;
 
-pub enum Msg { Ws(u32, String), Closed(u32, io::Error), Reload, Reply { session: String, context: i64, guard: String, js: String } }
+pub enum Msg { Ws(u32, String), Closed(u32, io::Error), Reload, Reply { session: String, context: i64, guard: String, js: String }, Idler { answer: Option<Answer>, label: Value } }
+/// Something to run in a page that waits for it.
+pub struct Answer { session: String, context: i64, guard: String, js: String }
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -82,7 +89,7 @@ struct Fetch { session: String, context: i64, guard: String, call: u64, method: 
 struct Conn { out: ws::Sender, next: u64, sessions: HashMap<String, Session>, targets: HashSet<String>, pending: HashMap<u64, Pending> }
 
 /// Commands whose reply matters.
-enum Pending { Core(String), World(String) }
+enum Pending { Core(String), World(String), Games(String) }
 
 /// Holds only in Steam's own windows.
 const CLIENT_GUARD: &str = "self.origin==='https://steamloopback.host'";
@@ -106,6 +113,10 @@ impl Conn {
     fn eval_quoted(&mut self, session: &str, context: i64, js: &str) -> io::Result<()> {
         let c = if context == 0 { String::new() } else { format!("\"contextId\":{context},") };
         self.cmd(Some(session), "Runtime.evaluate", &format!("{{{c}\"silent\":true,\"expression\":{js}}}")).map(drop)
+    }
+    /// The open window of this title: its session, our context in it and the guard for that.
+    fn window(&self, title: &str) -> Option<(String, i64, String)> {
+        self.sessions.iter().find(|(_, s)| !s.ctx.web && s.iso != 0 && s.ctx.title == title).map(|(id, s)| (id.clone(), s.iso, doc_guard(s.ctx.doc)))
     }
     /// Runs `js` only if `guard` holds in the page. The page may have navigated since we last heard
     /// from it, and context ids repeat, so nothing is ever evaluated unguarded.
@@ -228,6 +239,7 @@ impl Engine {
                 (since, delay) = (Instant::now(), FIRST_RETRY);
                 continue;
             }
+            let _ = STATUS.compare_exchange(WAITING, CONNECTING, Relaxed, Relaxed);
             match ws::connect(self.port) {
                 Ok((out, input)) => {
                     STATUS.store(CONNECTED, Relaxed);
@@ -278,6 +290,7 @@ impl Engine {
                     self.start_fetches();
                     if c.sessions.contains_key(&session) { c.eval(&session, context, &guard, &js) } else { Ok(()) }
                 }
+                Msg::Idler { answer, label } => Self::on_idler(&mut c, answer, &label),
             };
             if let Err(e) = r { break Err(e); }
         };
@@ -343,6 +356,7 @@ impl Engine {
             let v: Value = serde_json::from_str(r.get()).unwrap_or_default();
             return match pending {
                 Pending::Core(s) => { if let Some(s) = c.sessions.get_mut(&s) { s.core_script = v["identifier"].as_str().map(str::to_owned); } Ok(()) }
+                Pending::Games(s) => match c.sessions.get(&s).map(|s| (s.iso, doc_guard(s.ctx.doc))) { Some((iso, guard)) => c.eval(&s, iso, &guard, &format!("__stidler.games({})", v["result"]["value"])), None => Ok(()) },
                 Pending::World(s) => match v["executionContextId"].as_i64() { Some(ctx) => c.eval(&s, ctx, "globalThis.__st", "__st.report(true)"), None => Ok(()) },
             };
         }
@@ -436,8 +450,20 @@ impl Engine {
         if call.m == "panel" {
             // The logo menu is a window of its own; the settings open in the main one.
             if !isolated || s.ctx.web { return Ok(()); }
-            let main = c.sessions.iter().find(|(_, s)| !s.ctx.web && s.iso != 0 && s.ctx.title == MAIN_WINDOW).map(|(id, s)| (id.clone(), s.iso, doc_guard(s.ctx.doc)));
-            return match main { Some((id, iso, guard)) => c.eval(&id, iso, &guard, "globalThis.__stpanel?.show()"), None => Ok(()) };
+            return match c.window(MAIN_WINDOW) { Some((id, iso, guard)) => c.eval(&id, iso, &guard, "globalThis.__stpanel?.show()"), None => Ok(()) };
+        }
+        if call.m == "idler" {
+            if !isolated || s.ctx.web { return Ok(()); }
+            let Some((id, iso, guard)) = c.window(MAIN_WINDOW) else { return Ok(()) };
+            c.eval(&id, iso, &guard, &format!("{IDLER_JS}\n__stidler.show()"))?;
+            // Only the page's own world can see the library.
+            let n = c.cmd(Some(&id), "Runtime.evaluate", &json!({ "expression": format!("{CLIENT_GUARD}?{}:null", GAMES_JS.trim_end()), "returnByValue": true, "silent": true }).to_string())?;
+            c.pending.insert(n, Pending::Games(id));
+            return Ok(());
+        }
+        if call.m == "cover" {
+            // Big Picture has no such browser, and must not touch the one of the desktop window.
+            return if isolated && !s.ctx.web && s.ctx.title == MAIN_WINDOW { c.eval(id, 0, CLIENT_GUARD, COVER_JS) } else { Ok(()) };
         }
         if call.m == "inline" {
             if s.inline || s.ctx.web { return Ok(()); }
@@ -452,6 +478,7 @@ impl Engine {
             format!("__stp.reply({},{ok},{v})", call.i)
         };
         let result = match call.m.as_str() {
+            m if m.starts_with("idle.") => if ui { self.queue_idler(id, b.execution_context_id, guard, call); return Ok(()) } else { Err("not allowed".into()) },
             m if m.starts_with("ui.") => if ui { self.on_ui(m, &call.a) } else { Err("not allowed".into()) },
             "fetch" => return match self.queue_fetch(id, b.execution_context_id, guard.clone(), call.i, &call.p, &call.a) {
                 Ok(()) => Ok(()),
@@ -507,6 +534,33 @@ impl Engine {
                 let _ = tx.send(Msg::Reply { session: f.session, context: f.context, guard: f.guard, js });
             });
         }
+    }
+
+    /// Talks to ArchiSteamFarm on a thread of its own, which can take minutes, then tells the page and the logo menu.
+    fn queue_idler(&self, session: &str, context: i64, guard: String, call: Call) {
+        let (p, tx, session) = (self.paths.clone(), self.tx.clone(), session.to_owned());
+        spawn("idler", move || {
+            let result = match call.m.as_str() {
+                "idle.label" => None,
+                "idle.state" => Some(Ok(idler::state(&p))),
+                "idle.start" => Some(match (call.a["app"].as_u64().and_then(|n| u32::try_from(n).ok()), call.a["name"].as_str()) {
+                    (Some(app), Some(name)) => idler::start(&p, app, name).map(|()| Value::Null),
+                    _ => Err(io::Error::other("no game was chosen")),
+                }),
+                "idle.stop" => Some(idler::stop(&p).map(|()| Value::Null)),
+                m => Some(Err(io::Error::other(format!("unknown method {m}")))),
+            };
+            let answer = result.map(|r| {
+                let (ok, v) = match r { Ok(v) => (true, v), Err(e) => (false, e.to_string().into()) };
+                Answer { session, context, guard, js: format!("__stp.reply({},{ok},{v})", call.i) }
+            });
+            let _ = tx.send(Msg::Idler { answer, label: idler::label(&p) });
+        });
+    }
+
+    fn on_idler(c: &mut Conn, answer: Option<Answer>, label: &Value) -> io::Result<()> {
+        if let Some(a) = answer.filter(|a| c.sessions.contains_key(&a.session)) { c.eval(&a.session, a.context, &a.guard, &a.js)?; }
+        match c.window(LOGO_MENU) { Some((id, iso, guard)) => c.eval(&id, iso, &guard, &format!("globalThis.__stmenu?.idler({label})")), None => Ok(()) }
     }
 
     fn on_ui(&self, method: &str, a: &Value) -> Result<Value, String> {
