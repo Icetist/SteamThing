@@ -19,9 +19,10 @@ It is a single Rust executable that talks to Steam through Steam's own remote de
 * Installs themes from GitHub or from the CSS Loader store by name.
 * Applies a theme or plugin again as soon as you save one of its files.
 * Has a settings panel inside Steam, for desktop and Big Picture.
+* Idles a game of your choice through [ArchiSteamFarm](https://github.com/JustArchiNET/ArchiSteamFarm), if you have that.
 * Updates itself from this repo's releases while Steam is closed, unless you turn that off.
 * Undoes its changes to the Steam folder with one command.
-* Idles at about 8.5 MB of memory with no measurable CPU time in the end-to-end test. The executable is 1 MB.
+* Idles at about 12 MB of memory with no measurable CPU time in the end-to-end test. The executable is 1.2 MB.
 
 ## Installation
 
@@ -29,25 +30,17 @@ If you've never opened Steam on this PC, open it and sign in once.
 
 If you use Millennium, close Steam and turn it off first by renaming `wsock32.dll` in the Steam folder and `version.dll` in both `bin\cef\cef.win64` and `bin\cef\cef.win7x64`. Steam's debugging port stays closed while the first one is loaded. If you leave the other two, Steam waits about half a second for every local file it opens.
 
-Then paste this into PowerShell. It downloads the [latest release](https://github.com/Icetist/SteamThing/releases/latest), sets it up, turns on the Mica theme and the new Big Picture, and makes SteamThing start with Windows:
+Then open PowerShell from the Start menu, without "Run as administrator", and paste this:
 
 ```powershell
-$dir = "$env:LOCALAPPDATA\Programs\SteamThing"
-New-Item -ItemType Directory -Force $dir | Out-Null
-curl.exe -L -o "$dir\SteamThing.zip" https://github.com/Icetist/SteamThing/releases/latest/download/SteamThing.zip
-tar.exe -xf "$dir\SteamThing.zip" -C $dir
-Set-Alias steamthing "$dir\steamthing.exe"
-steamthing setup | Out-Host
-Copy-Item -Recurse -Force "$dir\themes\*" $env:APPDATA\SteamThing\themes
-Copy-Item -Recurse -Force "$dir\plugins\*" $env:APPDATA\SteamThing\plugins
-steamthing theme on Mica
-steamthing plugin on big-picture
-Set-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Run SteamThing ('"' + "$dir\steamthing.exe" + '"')
+irm https://raw.githubusercontent.com/Icetist/SteamThing/main/install.ps1 | iex
 ```
 
-Restart Steam once with Steam > Exit, because closing its window leaves it running. Then start `steamthing`. It has no window and no tray icon. It waits for Steam, and connects when Steam opens.
+[The script](install.ps1) downloads the [latest release](https://github.com/Icetist/SteamThing/releases/latest), checks it, turns on the Mica theme and the new Big Picture, makes SteamThing start with Windows and opens it. If something is wrong, it stops and says what.
 
-The last line makes it start with Windows. Leave it out if you don't want that, or turn it off later: start `steamthing` while it's already running and untick Start with Windows. The alias lasts until you close PowerShell.
+When it's done, click Steam > Exit and open Steam again. Closing Steam's window isn't enough, because that leaves it running.
+
+SteamThing has no window and no tray icon. To see whether it's connected, or if you don't want it to start with Windows, type `steamthing` in that PowerShell window. It opens a small menu with the answer in its first line.
 
 ### Updates
 
@@ -61,7 +54,7 @@ A copy you built yourself only updates when you run `steamthing update`.
 
 Settings are under SteamThing in the menu you get from the Steam logo. `Ctrl+Shift+K` opens the same panel, and it's the only way in from Big Picture. If SteamThing is already running, starting it again shows a small menu where you can switch themes and plugins, make it start with Windows, or quit.
 
-You can also do most of it from a terminal:
+You can also do most of it from a terminal. In a new PowerShell window, run `Set-Alias steamthing "$env:LOCALAPPDATA\Programs\SteamThing\steamthing.exe"` first.
 
 ```powershell
 steamthing list                      # what's installed, and what's on
@@ -78,6 +71,14 @@ steamthing uninstall                 # undo setup, keep your themes
 Themes and plugins live in `%APPDATA%\SteamThing`. For a quick tweak, put CSS in `quick.css` in that folder and it applies everywhere.
 
 When you write your own CSS, use readable class names like `.steamdesktop_TopBar`. The full list for your version of Steam is in `%LOCALAPPDATA%\SteamThing\classes.txt`.
+
+### Idling a game
+
+If ArchiSteamFarm is on your PC, the menu under the Steam logo has a second entry, Idle a game. Pick one from your library and SteamThing starts ArchiSteamFarm without a window and has it run that game. This goes on when you close Steam, until you press Stop, turn off the PC or let it sleep. Your friends see you in the game.
+
+Set up ArchiSteamFarm first by opening it once and signing in with the account you use in Steam. SteamThing doesn't change its settings. It has to be in a folder on your desktop, in Downloads or Documents, in one of the usual program folders, or up to two folders deep on a drive, like `D:\Tools\ASF`. Its IPC interface has to be on, which it is by default, and without a password.
+
+Hidden games and games lent by family members aren't in the list.
 
 ## What's in the repo
 
@@ -130,6 +131,8 @@ Plugins, and themes that contain JavaScript, run inside your logged-in Steam cli
 
 Updates come from this repo's GitHub releases over HTTPS and have to match the checksum published with them. They aren't signed, so you're trusting this GitHub account.
 
+The game idler talks to ArchiSteamFarm only on your own PC. It looks at which account is signed in there and ignores the rest of its settings.
+
 Plugin settings, including API keys, are stored unencrypted in `%APPDATA%\SteamThing\config.json`.
 
 ## Building and testing
@@ -149,6 +152,7 @@ cargo test --target-dir target/test
 node tests/e2e.mjs
 node tests/commands.mjs
 node tests/update.mjs
+node tests/install.mjs
 node tests/library-first.mjs
 node tests/big-picture-store.mjs
 node tests/shortcut.mjs
@@ -159,7 +163,7 @@ node tests/mica-keys.mjs
 node tests/mica-rail.mjs
 ```
 
-The end-to-end test starts headless Chrome as a stand-in for Steam, so it needs Chrome and Node 22 or later. Steam itself can stay closed.
+The end-to-end test starts headless Chrome as a stand-in for Steam, so it needs Chrome and Node 22 or later. Steam itself can stay closed. ArchiSteamFarm has a stand-in too, which signs in to nothing.
 
 `node tests/preview-big-picture.mjs serve` opens the Big Picture interface with made-up games, which is handy when you're working on it. `steamthing bench` times loading and applying the themes you have on.
 
